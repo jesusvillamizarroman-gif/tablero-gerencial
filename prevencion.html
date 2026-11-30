@@ -1,0 +1,1653 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Espacios de Diálogo | Ministerio de Minas y Energía</title>
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: {
+            min: {
+              navy: '#003366',
+              pnNavy: '#0F2C59',
+              blue: '#004884',
+              sky: '#3366CC',
+              light: '#E6EFFD',
+              pnLight: '#E8F0FE',
+              gold: '#E5A93C',
+              goldDark: '#C48B22',
+              goldLight: '#FDF6E7',
+              yellow: '#FFAB00',
+              colYellow: '#FCD116',
+              teal: '#069169',
+              tealLight: '#E6F7F1',
+              green: '#068460',
+              red: '#A80521',
+              pnRed: '#CE1126',
+              redLight: '#FDECEF',
+              bg: '#F4F6F9'
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Leaflet (Mapa Interactivo) y SheetJS (Lectura .xlsx / .csv) -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+  <style>
+    .custom-scroll::-webkit-scrollbar { width: 5px; height: 5px; }
+    .custom-scroll::-webkit-scrollbar-track { background: transparent; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 9999px; }
+    .custom-scroll::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
+
+    .leaflet-container { background: #EEF3F8; font-family: 'Inter', sans-serif; }
+    .leaflet-popup-content-wrapper {
+      border-radius: 14px; padding: 0;
+      box-shadow: 0 12px 30px -6px rgba(15, 44, 89, 0.22);
+      border: 1px solid #E2E8F0; overflow: hidden;
+    }
+    .leaflet-popup-content { margin: 0; width: 310px !important; }
+    .leaflet-popup-tip { background: #ffffff; }
+    .leaflet-tooltip {
+      background: rgba(15, 44, 89, 0.94); color: #fff; border: none; border-radius: 8px;
+      padding: 5px 10px; font-size: 12px; font-weight: 600; box-shadow: 0 4px 12px rgba(0,0,0,.15);
+    }
+    .leaflet-tooltip-top:before { border-top-color: rgba(15, 44, 89, 0.94); }
+
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+    .animate-fade-in { animation: fadeIn 0.3s ease-out forwards; }
+
+    @keyframes pulseRing {
+      0% { transform: scale(0.95); opacity: 0.75; }
+      70%, 100% { transform: scale(1.45); opacity: 0; }
+    }
+    .muni-pulse { animation: pulseRing 2.4s cubic-bezier(0.215, 0.61, 0.355, 1) infinite; }
+  </style>
+</head>
+<body class="bg-min-bg text-slate-800 font-sans antialiased min-h-screen flex flex-col overflow-x-hidden">
+
+  <!-- Franja Tricolor + Barra Superior Institucional -->
+  <div class="h-1 w-full flex shrink-0">
+    <div class="w-1/2 bg-min-colYellow"></div>
+    <div class="w-1/4 bg-min-blue"></div>
+    <div class="w-1/4 bg-min-red"></div>
+  </div>
+  <div class="bg-min-navy text-white text-xs py-1.5 px-4 sm:px-6 lg:px-8 shrink-0">
+    <div class="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2 font-medium tracking-wide">
+        <span class="w-2 h-2 rounded-full bg-min-gold"></span>
+        <span>REPÚBLICA DE COLOMBIA · MINISTERIO DE MINAS Y ENERGÍA</span>
+      </div>
+      <span id="todayDateLabel" class="text-slate-200">Fecha de corte: --</span>
+    </div>
+  </div>
+
+  <!-- Encabezado Principal Unificado con Logo del Ministerio y Navegación de Secciones -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm shrink-0">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+      <!-- Identidad Institucional y Logo GitHub -->
+      <div class="flex items-center gap-3.5 min-w-0">
+        <div class="shrink-0 flex items-center justify-center bg-white rounded-xl border border-slate-200/80 px-2.5 py-1.5 shadow-sm">
+          <img
+            id="ministryLogo"
+            src="https://raw.githubusercontent.com/jesusvillamizarroman-gif/tablero-gerencial/main/logo%20ministerio%20internacional_Mesa%20de%20trabajo%201.png"
+            alt="Logo Ministerio de Minas y Energía"
+            class="h-10 sm:h-11 w-auto object-contain"
+            onerror="handleLogoError(this)"
+          />
+          <div id="ministryLogoFallback" class="hidden w-10 h-10 rounded-lg bg-gradient-to-br from-min-blue to-min-navy items-center justify-center">
+            <svg class="w-6 h-6 text-min-gold" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2m0 14v2m9-9h-2M5 12H3m15.364 6.364l-1.414-1.414M7.05 7.05L5.636 5.636m12.728 0l-1.414 1.414M7.05 16.95l-1.414 1.414M12 8a4 4 0 100 8 4 4 0 000-8z"/>
+            </svg>
+          </div>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 id="headerTitle" class="text-lg sm:text-xl font-extrabold text-min-navy tracking-tight leading-tight">Prevención ERT</h1>
+            <span class="px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider rounded-full bg-min-light text-min-blue border border-blue-200">
+              Espacios de Diálogo
+            </span>
+          </div>
+          <p id="headerSubtitle" class="text-xs text-slate-500 mt-0.5 truncate">
+            Tablero de seguimiento estratégico y monitoreo por fases de prevención de conflictividad
+          </p>
+        </div>
+      </div>
+
+      <!-- Selector de Secciones (Por defecto: Prevención ERT) -->
+      <nav aria-label="Secciones del tablero" class="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200 self-start md:self-center shrink-0">
+        <button id="tab-ert" type="button" onclick="switchSection('ert')"
+          class="flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition cursor-pointer bg-min-navy text-white shadow-sm">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2"/>
+          </svg>
+          <span>Prevención ERT</span>
+        </button>
+        <button id="tab-presencia" type="button" onclick="switchSection('presencia')"
+          class="flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition cursor-pointer text-slate-600 hover:text-min-navy">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/>
+          </svg>
+          <span>Presencia Nacional</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Aviso global si la red bloquea el acceso remoto (solo en fallback demo) -->
+  <div id="connectionWarning" class="hidden max-w-[1600px] w-full mx-auto px-4 sm:px-6 lg:px-8 pt-4">
+    <div class="bg-amber-50 border border-amber-300 rounded-2xl p-3.5 flex items-center gap-3 animate-fade-in">
+      <div class="p-2 bg-amber-100 text-amber-700 rounded-xl shrink-0">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+        </svg>
+      </div>
+      <div class="text-xs text-amber-900">
+        <strong class="block text-sm">Restricción de acceso directo al enlace en este entorno</strong>
+        <span>Se cargaron datos de demostración para previsualizar el tablero. Al abrirse desde GitHub Pages con conexión directa cargará la matriz en tiempo real.</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- SECCIÓN 1 (POR DEFECTO): PREVENCIÓN ERT                               -->
+  <!-- ===================================================================== -->
+  <main id="section-ert" class="flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- Alerta Dinámica de Mesas Repetidas -->
+    <section id="duplicateAlertBanner" class="hidden bg-min-redLight border-2 border-red-300 rounded-2xl p-4 shadow-sm animate-fade-in">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="flex items-start sm:items-center gap-3.5">
+          <div class="w-11 h-11 rounded-xl bg-min-red text-white flex items-center justify-center shrink-0 shadow-sm">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+            </svg>
+          </div>
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-min-red text-white">Alerta de Calidad de Datos</span>
+              <h2 class="text-sm sm:text-base font-bold text-red-950">Se detectaron <span id="duplicateCountText" class="underline decoration-2">0</span> mesas repetidas</h2>
+            </div>
+            <p class="text-xs sm:text-sm text-red-800 mt-0.5">Estos registros corresponden a errores en la matriz origen. Corrígelos en el archivo para que esta alerta desaparezca automáticamente.</p>
+          </div>
+        </div>
+        <button id="btnViewDuplicates" type="button" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white bg-min-red hover:bg-red-800 transition shadow-sm shrink-0 cursor-pointer">
+          <span>Ver mesas repetidas</span>
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+        </button>
+      </div>
+    </section>
+
+    <!-- Indicadores Clave (KPIs) -->
+    <section aria-label="Indicadores principales" class="grid grid-cols-1 md:grid-cols-3 gap-5">
+      <!-- KPI 1: Total de Mesas y Conflictos -->
+      <article class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm hover:shadow-md transition relative overflow-hidden">
+        <div class="absolute top-0 left-0 w-full h-1.5 bg-min-blue"></div>
+        <div class="flex items-start justify-between gap-4">
+          <div>
+            <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Total de Mesas</p>
+            <div class="flex items-baseline gap-2.5 mt-2">
+              <span id="kpiTotalMesas" class="text-4xl font-extrabold text-min-navy tracking-tight">0</span>
+              <span class="text-xs font-semibold text-min-blue bg-min-light px-2 py-0.5 rounded-md">Únicas</span>
+            </div>
+          </div>
+          <div class="w-12 h-12 rounded-2xl bg-min-light text-min-blue flex items-center justify-center shrink-0">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
+            </svg>
+          </div>
+        </div>
+        <div class="mt-3.5 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-2">
+          <span class="text-xs font-semibold text-slate-600">Total de Conflictos a prevenir</span>
+          <span id="kpiTotalConflictos" class="text-sm font-extrabold text-min-blue bg-white px-2.5 py-0.5 rounded-lg border border-blue-100 shadow-sm">0</span>
+        </div>
+        <div class="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+          <span id="kpiTotalRowsInfo">Registros procesados: 0</span>
+          <span id="kpiDeptCountInfo" class="font-medium text-slate-700 ml-auto">0 departamentos</span>
+        </div>
+      </article>
+
+      <!-- KPI 2: % de Avance -->
+      <article class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm hover:shadow-md transition relative overflow-hidden">
+        <div class="absolute top-0 left-0 w-full h-1.5 bg-min-teal"></div>
+        <div class="flex items-start justify-between gap-4">
+          <div class="flex-1">
+            <p class="text-xs font-bold uppercase tracking-wider text-slate-500">% de Avance</p>
+            <div class="flex items-baseline gap-2.5 mt-2">
+              <span id="kpiAvanceReal" class="text-4xl font-extrabold text-min-teal tracking-tight">0.0%</span>
+            </div>
+          </div>
+          <div class="w-12 h-12 rounded-2xl bg-min-tealLight text-min-teal flex items-center justify-center shrink-0">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+          </div>
+        </div>
+        <div class="mt-4">
+          <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+            <div id="barAvanceReal" class="h-full bg-min-teal rounded-full transition-all duration-700" style="width:0%"></div>
+          </div>
+          <div class="mt-2 flex items-center justify-between text-xs text-slate-500">
+            <span>Meta: Relacionar (100%)</span>
+            <span id="kpiCompletedCount" class="font-medium text-slate-700">0 en Relacionar</span>
+          </div>
+        </div>
+      </article>
+
+      <!-- KPI 3: % Esperado -->
+      <article class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm hover:shadow-md transition relative overflow-hidden">
+        <div class="absolute top-0 left-0 w-full h-1.5 bg-min-gold"></div>
+        <div class="flex items-start justify-between gap-4">
+          <div class="flex-1">
+            <p class="text-xs font-bold uppercase tracking-wider text-slate-500">% Esperado</p>
+            <div class="flex items-baseline gap-2.5 mt-2 flex-wrap">
+              <span id="kpiEsperado" class="text-4xl font-extrabold text-min-goldDark tracking-tight">0.0%</span>
+              <span id="kpiBrechaBadge" class="text-xs font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-600">Brecha: 0.0%</span>
+            </div>
+          </div>
+          <div class="w-12 h-12 rounded-2xl bg-min-goldLight text-min-goldDark flex items-center justify-center shrink-0">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+            </svg>
+          </div>
+        </div>
+        <div class="mt-4">
+          <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+            <div id="barEsperado" class="h-full bg-min-gold rounded-full transition-all duration-700" style="width:0%"></div>
+          </div>
+          <div class="mt-2 flex items-center justify-between gap-2 text-xs text-slate-500">
+            <span id="kpiDateRangeLabel" class="font-medium text-slate-600">Sin rango de fechas</span>
+            <span id="kpiValidDatesInfo" class="font-medium text-slate-700 shrink-0">0 con fechas válidas</span>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- Distribución Justificación Misional (Gráfico de Tubo Interactivo) -->
+    <section aria-label="Distribución Justificación misional para participación" class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-min-light text-min-blue flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z"/>
+              <path stroke-linecap="round" stroke-linejoin="round" d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z"/>
+            </svg>
+          </div>
+          <div>
+            <h2 class="text-sm sm:text-base font-extrabold text-min-navy">Distribución Justificación misional para participación</h2>
+            <p class="text-xs text-slate-500">Proporción porcentual por categoría · Haz clic en una categoría para filtrar el Seguimiento Kanban</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 self-start sm:self-center">
+          <button id="btnClearJustificacion" type="button" class="hidden text-xs font-semibold text-min-red bg-min-redLight hover:bg-red-100 border border-red-200 px-3 py-1 rounded-full transition cursor-pointer">Quitar filtro ×</button>
+          <span id="justificacionTotalBadge" class="text-xs font-semibold text-min-blue bg-min-light px-3 py-1 rounded-full">0 mesas</span>
+        </div>
+      </div>
+      <div id="justificacionTubeBar" class="w-full h-9 bg-slate-100 rounded-full overflow-hidden flex shadow-inner border border-slate-200/80" role="img" aria-label="Gráfico de tubo de distribución por justificación misional"></div>
+      <div id="justificacionLegend" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
+    </section>
+
+    <!-- Seguimiento Kanban -->
+    <section aria-label="Tablero Kanban de seguimiento" class="space-y-4">
+      <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm space-y-4">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div>
+            <h2 class="text-lg font-extrabold text-min-navy flex items-center gap-2">
+              <svg class="w-5 h-5 text-min-blue" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2"/>
+              </svg>
+              <span>Seguimiento Kanban</span>
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Distribución de mesas según su estado actual, con ubicación territorial.</p>
+          </div>
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+            <div class="relative">
+              <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+              </svg>
+              <input id="searchInput" type="text" placeholder="Buscar mesa o municipio..." class="w-full sm:w-56 pl-9 pr-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-min-blue/30 focus:border-min-blue transition" />
+            </div>
+            <select id="deptFilter" class="px-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-min-blue/30 focus:border-min-blue transition cursor-pointer">
+              <option value="">Todos los departamentos</option>
+            </select>
+            <button id="btnClearFilters" type="button" class="hidden px-3 py-2 text-xs font-semibold text-min-blue bg-min-light hover:bg-blue-100 rounded-xl transition cursor-pointer">Limpiar</button>
+          </div>
+        </div>
+        <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center gap-2.5">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mr-1">Opciones de vista:</span>
+          <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-700 cursor-pointer select-none transition has-[:checked]:bg-min-redLight has-[:checked]:border-red-300 has-[:checked]:text-min-red">
+            <input id="filterOnlyPending" type="checkbox" class="rounded accent-min-red cursor-pointer" />
+            <span>Solo pendientes (bajo lo esperado)</span>
+          </label>
+          <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-700 cursor-pointer select-none transition has-[:checked]:bg-min-light has-[:checked]:border-blue-300 has-[:checked]:text-min-blue">
+            <input id="filterHideEmptyCols" type="checkbox" class="rounded accent-min-blue cursor-pointer" />
+            <span>Solo columnas con mesas</span>
+          </label>
+          <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-700 cursor-pointer select-none transition has-[:checked]:bg-min-goldLight has-[:checked]:border-amber-300 has-[:checked]:text-min-goldDark">
+            <input id="filterSortByLag" type="checkbox" class="rounded accent-amber-600 cursor-pointer" />
+            <span>Ordenar por rezago (mayor a menor)</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto custom-scroll pb-4">
+        <div id="kanbanBoard" class="grid grid-flow-col auto-cols-[minmax(270px,1fr)] xl:grid-cols-6 gap-4 min-h-[460px]"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- SECCIÓN 2: PRESENCIA NACIONAL (CRUCE MATRICIAL + MAPA DE COLOMBIA)    -->
+  <!-- ===================================================================== -->
+  <section id="section-presencia" class="hidden flex-1 min-h-0 flex flex-col bg-[#F4F7FA] lg:overflow-hidden">
+
+    <!-- Encabezado Corporativo Compacto de Presencia Nacional (Fiel al diseño original) -->
+    <div class="bg-min-pnNavy text-white px-4 py-2.5 shadow-md shrink-0 z-20">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <!-- Identidad y Título -->
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5 text-min-colYellow" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
+            </svg>
+          </div>
+          <div>
+            <h2 class="text-base sm:text-lg font-bold tracking-tight leading-tight">Presencia Nacional</h2>
+            <p class="text-[11px] text-blue-200 font-medium leading-tight">Cruce Matricial · Espacios de Diálogo</p>
+          </div>
+        </div>
+
+        <!-- Indicadores Dinámicos y Botón Limpiar Filtros -->
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="flex items-center gap-1.5 bg-white/10 border border-white/15 rounded-xl px-3 py-1.5">
+            <span class="text-[11px] text-blue-200 font-medium">Mesas</span>
+            <span id="kpi-mesas" class="text-sm font-extrabold text-min-colYellow">0</span>
+          </div>
+          <div class="flex items-center gap-1.5 bg-white/10 border border-white/15 rounded-xl px-3 py-1.5">
+            <span class="text-[11px] text-blue-200 font-medium">Departamentos</span>
+            <span id="kpi-deptos" class="text-sm font-extrabold text-white">0</span>
+          </div>
+          <div class="flex items-center gap-1.5 bg-white/10 border border-white/15 rounded-xl px-3 py-1.5">
+            <span class="text-[11px] text-blue-200 font-medium">Municipios</span>
+            <span id="kpi-mpios" class="text-sm font-extrabold text-emerald-300">0</span>
+          </div>
+
+          <!-- Botón limpiar filtros (aparece solo cuando hay filtros activos) -->
+          <button id="btn-clear-all" type="button" onclick="clearAllMapFilters()" class="hidden items-center gap-1.5 bg-min-yellow hover:bg-amber-400 text-min-pnNavy font-bold text-xs px-3 py-1.5 rounded-xl transition shadow-sm cursor-pointer">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+            <span>Limpiar filtros (<span id="active-filter-count">0</span>)</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- BARRA HORIZONTAL SUPERIOR: FASES -->
+    <div class="bg-white border-b border-slate-200 px-4 py-2 shrink-0 shadow-sm z-10">
+      <div class="flex flex-col sm:flex-row sm:items-center gap-2">
+        <div class="flex items-center gap-2 shrink-0 pr-2 sm:border-r border-slate-200">
+          <span class="w-2 h-2 rounded-full bg-min-blue"></span>
+          <span class="text-xs font-bold uppercase tracking-wider text-min-pnNavy">Fases</span>
+        </div>
+        <div id="bar-fases" class="flex items-center gap-1.5 overflow-x-auto custom-scroll py-0.5 flex-1">
+          <div class="text-xs text-slate-400 italic">Cargando fases...</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CUERPO CENTRAL MATRICIAL: Izquierda + Mapa + Derecha -->
+    <div class="flex-1 min-h-0 flex flex-col lg:flex-row gap-2.5 p-2.5 overflow-y-auto lg:overflow-hidden">
+
+      <!-- BARRA LATERAL IZQUIERDA: ENTIDADES NACIONALES ACOMPAÑANTES -->
+      <aside class="w-full lg:w-72 xl:w-80 bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col shrink-0 max-h-80 lg:max-h-full overflow-hidden">
+        <div class="px-3.5 py-2.5 border-b border-slate-100 bg-slate-50/70 shrink-0">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-sm bg-min-blue"></span>
+              <h2 class="text-xs font-bold uppercase tracking-wider text-min-pnNavy leading-tight">
+                Entidades Nacionales Acompañantes
+              </h2>
+            </div>
+            <span id="count-entidades" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-min-pnLight text-min-blue">0</span>
+          </div>
+          <div class="relative">
+            <input id="search-entidades" type="text" placeholder="Buscar entidad..." oninput="renderSidebarList('entidades')"
+              class="w-full text-xs bg-white border border-slate-200 rounded-xl pl-7 pr-2.5 py-1.5 focus:outline-none focus:border-min-sky focus:ring-1 focus:ring-min-sky" />
+            <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z" />
+            </svg>
+          </div>
+        </div>
+        <div id="list-entidades" class="flex-1 overflow-y-auto custom-scroll p-2 space-y-1"></div>
+      </aside>
+
+      <!-- CENTRO: MAPA DE COLOMBIA -->
+      <div class="flex-1 min-h-[420px] lg:min-h-0 bg-white rounded-2xl border border-slate-200 shadow-sm relative overflow-hidden flex flex-col">
+        <!-- Contenedor del Mapa -->
+        <div id="map" class="w-full h-full z-0"></div>
+
+        <!-- Indicador de carga sobre el mapa -->
+        <div id="map-loader" class="hidden absolute inset-0 bg-white/85 backdrop-blur-sm z-[500] flex flex-col items-center justify-center gap-3 p-6 text-center">
+          <div class="w-10 h-10 border-4 border-min-pnLight border-t-min-blue rounded-full animate-spin"></div>
+          <div>
+            <p class="text-sm font-bold text-min-pnNavy">Cargando Presencia Nacional</p>
+            <p id="loader-status" class="text-xs text-slate-500 mt-0.5">Sincronizando datos territoriales y mapa de Colombia...</p>
+          </div>
+        </div>
+
+        <!-- Mensaje de error no intrusivo si falla la red -->
+        <div id="map-error" class="hidden absolute inset-0 bg-white/95 z-[510] flex flex-col items-center justify-center gap-3 p-6 text-center">
+          <div class="w-12 h-12 rounded-2xl bg-red-50 text-min-pnRed flex items-center justify-center">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86l-7.1 12.26A2 2 0 004.92 19h14.16a2 2 0 001.73-2.88l-7.1-12.26a2 2 0 00-3.42 0z" />
+            </svg>
+          </div>
+          <p class="text-sm font-bold text-min-pnNavy">No fue posible cargar la fuente de datos</p>
+          <p id="error-detail" class="text-xs text-slate-500 max-w-md"></p>
+          <button type="button" onclick="retryPresenciaLoad()" class="mt-1 px-4 py-2 rounded-xl bg-min-blue hover:bg-min-pnNavy text-white text-xs font-semibold transition cursor-pointer">
+            Reintentar carga
+          </button>
+        </div>
+
+        <!-- Chip de filtro territorial activo -->
+        <div id="territory-filter-badge" class="hidden absolute top-3 left-1/2 -translate-x-1/2 z-[450] bg-min-pnNavy text-white px-3.5 py-1.5 rounded-full shadow-lg flex items-center gap-2 text-xs font-semibold">
+          <svg class="w-3.5 h-3.5 text-min-colYellow" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+          <span id="territory-filter-label">Territorio</span>
+          <button type="button" onclick="clearTerritoryFilter()" class="ml-1 hover:text-min-colYellow cursor-pointer" title="Quitar filtro territorial">✕</button>
+        </div>
+
+        <!-- Botón centrar mapa -->
+        <button type="button" onclick="resetMapView()" title="Centrar mapa en Colombia"
+          class="absolute top-3 right-3 z-[450] bg-white hover:bg-slate-50 text-min-pnNavy border border-slate-200 shadow-sm rounded-xl p-2 transition cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+          </svg>
+        </button>
+
+        <!-- Leyenda del Mapa -->
+        <div class="absolute bottom-3 left-3 z-[450] bg-white/95 backdrop-blur-sm border border-slate-200 rounded-xl px-3 py-2 shadow-sm text-[11px] space-y-1.5 max-w-[230px]">
+          <div class="font-bold text-min-pnNavy uppercase tracking-wider text-[10px]">Convenciones</div>
+          <div class="flex items-center gap-2">
+            <span class="w-3 h-3 rounded-full bg-min-yellow border-2 border-min-pnNavy shrink-0"></span>
+            <span class="text-slate-700 leading-tight">Municipio con presencia</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="w-3 h-3 rounded-sm bg-min-sky/30 border border-min-blue border-dashed shrink-0"></span>
+            <span class="text-slate-700 leading-tight">Presencia departamental general</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="w-3 h-3 rounded-sm bg-min-sky/10 border border-min-sky/40 shrink-0"></span>
+            <span class="text-slate-700 leading-tight">Departamento con municipios</span>
+          </div>
+        </div>
+
+        <!-- Panel Lateral Flotante de Detalle Territorial -->
+        <div id="territory-drawer" class="hidden absolute top-3 right-3 bottom-3 w-[calc(100%-24px)] sm:w-80 bg-white rounded-2xl border border-slate-200 shadow-2xl z-[480] flex flex-col overflow-hidden">
+          <div class="bg-min-pnNavy text-white px-4 py-3 flex items-start justify-between gap-2 shrink-0">
+            <div class="min-w-0">
+              <span id="drawer-type-badge" class="inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-min-colYellow text-min-pnNavy mb-1">
+                Municipio
+              </span>
+              <h3 id="drawer-title" class="text-sm font-bold leading-snug truncate">Territorio</h3>
+              <p id="drawer-subtitle" class="text-[11px] text-blue-200 truncate">Departamento</p>
+            </div>
+            <button type="button" onclick="closeTerritoryDrawer()" class="text-blue-200 hover:text-white p-1 rounded-lg hover:bg-white/10 transition cursor-pointer">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+
+          <!-- Acción para cruzar matriz por este territorio -->
+          <div class="px-3.5 py-2 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2 shrink-0">
+            <span id="drawer-count" class="text-xs font-bold text-min-pnNavy">0 mesas</span>
+            <button id="drawer-filter-btn" type="button" onclick="applyTerritoryFilterFromDrawer()"
+              class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-min-blue hover:bg-min-pnNavy text-white transition cursor-pointer">
+              Cruzar matriz
+            </button>
+          </div>
+
+          <!-- Lista de Mesas con foco en Conflicto / Información Principal -->
+          <div id="drawer-content" class="flex-1 overflow-y-auto custom-scroll p-3 space-y-2.5"></div>
+        </div>
+      </div>
+
+      <!-- BARRA LATERAL DERECHA (DIVIDIDA EN DOS): GREMIOS/EMPRESAS + ORGANIZACIONES SOCIALES -->
+      <aside class="w-full lg:w-72 xl:w-80 flex flex-col gap-2.5 shrink-0 lg:h-full overflow-hidden">
+
+        <!-- Mitad Superior: Gremios o Empresas -->
+        <div class="flex-1 min-h-0 max-h-64 lg:max-h-none bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col overflow-hidden">
+          <div class="px-3.5 py-2.5 border-b border-slate-100 bg-slate-50/70 shrink-0">
+            <div class="flex items-center justify-between gap-2 mb-1.5">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-sm bg-min-yellow"></span>
+                <h2 class="text-xs font-bold uppercase tracking-wider text-min-pnNavy leading-tight">
+                  Gremios o Empresas
+                </h2>
+              </div>
+              <span id="count-gremios" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">0</span>
+            </div>
+            <div class="relative">
+              <input id="search-gremios" type="text" placeholder="Buscar gremio o empresa..." oninput="renderSidebarList('gremios')"
+                class="w-full text-xs bg-white border border-slate-200 rounded-xl pl-7 pr-2.5 py-1.5 focus:outline-none focus:border-min-yellow focus:ring-1 focus:ring-min-yellow" />
+              <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z" />
+              </svg>
+            </div>
+          </div>
+          <div id="list-gremios" class="flex-1 overflow-y-auto custom-scroll p-2 space-y-1"></div>
+        </div>
+
+        <!-- Mitad Inferior: Organizaciones Sociales y Comunitarias -->
+        <div class="flex-1 min-h-0 max-h-64 lg:max-h-none bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col overflow-hidden">
+          <div class="px-3.5 py-2.5 border-b border-slate-100 bg-slate-50/70 shrink-0">
+            <div class="flex items-center justify-between gap-2 mb-1.5">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-sm bg-min-green"></span>
+                <h2 class="text-xs font-bold uppercase tracking-wider text-min-pnNavy leading-tight">
+                  Organizaciones Sociales y Comunitarias
+                </h2>
+              </div>
+              <span id="count-organizaciones" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">0</span>
+            </div>
+            <div class="relative">
+              <input id="search-organizaciones" type="text" placeholder="Buscar organización..." oninput="renderSidebarList('organizaciones')"
+                class="w-full text-xs bg-white border border-slate-200 rounded-xl pl-7 pr-2.5 py-1.5 focus:outline-none focus:border-min-green focus:ring-1 focus:ring-min-green" />
+              <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z" />
+              </svg>
+            </div>
+          </div>
+          <div id="list-organizaciones" class="flex-1 overflow-y-auto custom-scroll p-2 space-y-1"></div>
+        </div>
+
+      </aside>
+    </div>
+
+    <!-- BARRA HORIZONTAL INFERIOR: ACTORES PARTICIPANTES -->
+    <div class="bg-white border-t border-slate-200 px-4 py-2 shrink-0 shadow-[0_-2px_8px_rgba(15,44,89,0.04)] z-10">
+      <div class="flex flex-col sm:flex-row sm:items-center gap-2">
+        <div class="flex items-center justify-between sm:justify-start gap-2 shrink-0 pr-2 sm:border-r border-slate-200">
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-min-sky"></span>
+            <span class="text-xs font-bold uppercase tracking-wider text-min-pnNavy">Actores</span>
+            <span id="count-actores" class="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-600">0</span>
+          </div>
+          <input id="search-actores" type="text" placeholder="Filtrar actor..." oninput="renderActoresBar()"
+            class="w-32 sm:w-36 text-[11px] bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 focus:outline-none focus:border-min-sky focus:bg-white" />
+        </div>
+        <div id="bar-actores" class="flex items-center gap-1.5 overflow-x-auto custom-scroll py-0.5 flex-1">
+          <div class="text-xs text-slate-400 italic">Cargando actores...</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Pie de Página (visible en sección Prevención ERT) -->
+  <footer id="main-footer" class="bg-white border-t border-slate-200 py-4 px-4 sm:px-6 lg:px-8 mt-6 shrink-0">
+    <div class="max-w-[1600px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <p><strong class="text-min-navy">Prevención ERT</strong> · Ministerio de Minas y Energía</p>
+      <p class="text-[11px] text-slate-400">Tablero de seguimiento estratégico · Espacios de Diálogo</p>
+    </div>
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- MODALES (DUPLICADOS, DETALLE KANBAN Y DETALLE COMPLETO MAPA)          -->
+  <!-- ===================================================================== -->
+  <div id="duplicatesModal" class="hidden fixed inset-0 z-[1000] bg-slate-900/55 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeModals()">
+    <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[85vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden animate-fade-in">
+      <div class="bg-min-red text-white px-6 py-4 flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold">Mesas Repetidas Detectadas</h3>
+          <p class="text-xs text-red-100">Corrige estos registros en tu hoja de cálculo para eliminar la alerta</p>
+        </div>
+        <button type="button" onclick="closeModals()" class="p-1.5 rounded-lg hover:bg-white/20 transition cursor-pointer">✕</button>
+      </div>
+      <div id="duplicatesModalBody" class="p-6 overflow-y-auto custom-scroll space-y-3"></div>
+      <div class="px-6 py-3 bg-slate-50 border-t border-slate-200 flex justify-end">
+        <button type="button" onclick="closeModals()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-white hover:bg-slate-700 transition cursor-pointer">Entendido</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="mesaDetailModal" class="hidden fixed inset-0 z-[1000] bg-slate-900/55 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeModals()">
+    <div class="bg-white rounded-2xl max-w-lg w-full max-h-[88vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden animate-fade-in">
+      <div class="bg-min-navy text-white px-6 py-4 flex items-start justify-between gap-4 shrink-0">
+        <div>
+          <span id="detailPhaseBadge" class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-min-gold text-min-navy mb-1.5">FASE</span>
+          <h3 id="detailMesaName" class="text-base sm:text-lg font-bold leading-snug">Mesa</h3>
+        </div>
+        <button type="button" onclick="closeModals()" class="p-1.5 rounded-lg hover:bg-white/15 transition cursor-pointer shrink-0">✕</button>
+      </div>
+      <div id="mesaDetailBody" class="p-6 overflow-y-auto custom-scroll space-y-4 text-sm"></div>
+      <div class="px-6 py-3 bg-slate-50 border-t border-slate-200 flex justify-end shrink-0">
+        <button type="button" onclick="closeModals()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-min-blue text-white hover:bg-min-navy transition cursor-pointer">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="fullRowModal" class="hidden fixed inset-0 z-[1000] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeModals()">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-3xl w-full max-h-[88vh] flex flex-col overflow-hidden border border-slate-200 animate-fade-in">
+      <div class="bg-min-pnNavy text-white px-5 py-4 flex items-start justify-between gap-3 shrink-0">
+        <div class="min-w-0">
+          <span id="modal-fase-badge" class="inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-min-colYellow text-min-pnNavy mb-1.5">Fase</span>
+          <h3 id="modal-title" class="text-base sm:text-lg font-bold leading-snug">Detalle del Espacio de Diálogo</h3>
+          <p id="modal-location" class="text-xs text-blue-200 mt-0.5">Ubicación</p>
+        </div>
+        <button type="button" onclick="closeModals()" class="text-blue-200 hover:text-white p-1.5 rounded-xl hover:bg-white/10 transition cursor-pointer shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div id="modal-body" class="flex-1 overflow-y-auto custom-scroll p-5 space-y-3 bg-slate-50/50"></div>
+      <div class="px-5 py-3 bg-white border-t border-slate-200 flex justify-end shrink-0">
+        <button type="button" onclick="closeModals()" class="px-4 py-2 rounded-xl bg-min-pnNavy hover:bg-min-blue text-white text-xs font-semibold transition cursor-pointer">Cerrar detalle</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. CONFIGURACIÓN Y CONSTANTES UNIFICADAS
+    // =========================================================================
+    const SHEET_BASE = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vReQSkxreX2_dA9n78Vwmf_-YSfpq2dBNWgC2dU4odoxV5VOe94L-I0Jt3PUD4HEw/pub?output=';
+    const GEO_URLS = [
+      'https://gist.githubusercontent.com/john-guerra/43c7656821069d00dcbc/raw/be6a6e239cd5b5b803c6e7c2ec405b793a9064dd/Colombia.geo.json',
+      'https://raw.githubusercontent.com/caticoa3/colombia_mapa/master/co_2018_MGN_DPTO_POLITICO.geojson'
+    ];
+    const DANE_URL = 'https://www.datos.gov.co/resource/gdxc-w37w.json?$limit=1500';
+    const LOGO_LOCAL = './logo%20ministerio%20internacional_Mesa%20de%20trabajo%201.png';
+
+    // Índices base de columnas en la matriz
+    const COL = { MESA: 1, JUST: 2, INI: 3, DEPTO: 6, MPIO: 7, ACTORES: 8, ENTIDADES: 10, GREMIOS: 11, CONFLICTO: 12, ORGS: 13, FASE: 19, FIN: 22 };
+    const TUBE_COLORS = ['#004884','#069169','#E5A93C','#3366CC','#003366','#C48B22','#4F46E5','#0D9488','#D97706','#64748B'];
+
+    const PHASES = [
+      { key: 'SIN_FASE',   label: 'Sin Fase',   mapLabel: 'Sin fase',   weight: 0,   obj: 'Mesa registrada pendiente de asignación de fase inicial.', res: 'Definición de estado inicial en matriz ERT.', hBg: 'bg-slate-600', bBg: 'bg-slate-200 text-slate-700', brd: 'border-slate-300', acc: 'border-l-slate-400', pal: ['#F1F5F9','#475569','#475569','#94A3B8'] },
+      { key: 'CUIDAR',     label: 'CUIDAR',     mapLabel: 'Cuidar',     weight: 20,  obj: 'Identificación para la previsión de la conflictividad en los territorios de incidencia del SME.', res: 'Sistema de monitoreo de prevención.', hBg: 'bg-amber-600', bBg: 'bg-amber-100 text-amber-900', brd: 'border-amber-200', acc: 'border-l-amber-500', pal: ['#E8F0FE','#004884','#004884','#3366CC'] },
+      { key: 'RECONOCER',  label: 'RECONOCER',  mapLabel: 'Reconocer',  weight: 40,  obj: 'Identificar necesidades de información y formación de los actores y grupos de interés para generar confianza y organizar diálogos con comunidades que transforman.', res: 'Creación del grupo de Impulso.', hBg: 'bg-orange-600', bBg: 'bg-orange-100 text-orange-900', brd: 'border-orange-200', acc: 'border-l-orange-500', pal: ['#FEF3C7','#92400E','#D97706','#FFAB00'] },
+      { key: 'DIALOGAR',   label: 'DIALOGAR',   mapLabel: 'Dialogar',   weight: 60,  obj: 'Implementar diálogos para TEJ - ER - Diálogos con Comunidades que Transforman.', res: 'Diálogos con Comunidades que Transforman.', hBg: 'bg-min-blue', bBg: 'bg-blue-100 text-blue-900', brd: 'border-blue-200', acc: 'border-l-min-blue', pal: ['#E0F2FE','#0369A1','#0284C7','#0EA5E9'] },
+      { key: 'ACTUAR',     label: 'ACTUAR',     mapLabel: 'Actuar',     weight: 80,  obj: 'Fortalecer los comités ciudadanos de participación y control social a partir de acciones formativas, preventivas y de fortalecimiento.', res: 'Capacidades comunitarias activadas, soluciones diseñadas.', hBg: 'bg-indigo-700', bBg: 'bg-indigo-100 text-indigo-900', brd: 'border-indigo-200', acc: 'border-l-indigo-600', pal: ['#DCFCE7','#166534','#068460','#10B981'] },
+      { key: 'RELACIONAR', label: 'RELACIONAR', mapLabel: 'Relacionar', weight: 100, obj: 'Acompañar, hacer seguimiento y mantener el vínculo comunidad–Estado.', res: 'Articulación inter- intra sectorial y trans-sectorial en la formación de comités ciudadanos de participación y control social.', hBg: 'bg-min-teal', bBg: 'bg-emerald-100 text-emerald-900', brd: 'border-emerald-200', acc: 'border-l-min-teal', pal: ['#E0E7FF','#1E1B4B','#0F2C59','#0F2C59'] }
+    ];
+    const FASE_ORDER = ['Cuidar','Reconocer','Dialogar','Actuar','Relacionar'];
+    const INVALID_MPIO = new Set(['NA','N A','NO APLICA','SIN MUNICIPIO','NINGUNO','TODOS','VARIOS','DEPARTAMENTAL','NIVEL DEPARTAMENTAL','NACIONAL','REGIONAL','SD','S D','POR DEFINIR']);
+
+    // Centroides departamentales y coordenadas municipales clave de respaldo
+    const DEPTO_CENTROIDS = {
+      AMAZONAS:[-1.44,-71.57],ANTIOQUIA:[6.92,-75.56],ARAUCA:[6.55,-71.00],ATLANTICO:[10.70,-74.87],BOGOTA:[4.65,-74.10],
+      BOLIVAR:[8.67,-74.03],BOYACA:[5.75,-73.08],CALDAS:[5.30,-75.25],CAQUETA:[0.87,-73.84],CASANARE:[5.76,-71.57],
+      CAUCA:[2.44,-76.61],CESAR:[9.34,-73.65],CHOCO:[5.69,-76.66],CORDOBA:[8.05,-75.57],CUNDINAMARCA:[5.03,-74.03],
+      GUAINIA:[2.59,-68.52],GUAVIARE:[2.04,-72.33],HUILA:[2.54,-75.53],'LA GUAJIRA':[11.35,-72.52],MAGDALENA:[10.41,-74.41],
+      META:[3.27,-73.09],NARINO:[1.29,-77.36],'NORTE DE SANTANDER':[7.95,-72.90],PUTUMAYO:[0.44,-75.53],QUINDIO:[4.46,-75.67],
+      RISARALDA:[5.07,-75.99],'SAN ANDRES':[12.56,-81.72],SANTANDER:[6.64,-73.65],SUCRE:[9.06,-75.16],TOLIMA:[4.09,-75.15],
+      'VALLE DEL CAUCA':[3.80,-76.64],VAUPES:[0.86,-70.81],VICHADA:[4.42,-69.29]
+    };
+    const DEPTO_NAMES = {
+      BOGOTA:'Bogotá D.C.','LA GUAJIRA':'La Guajira','NORTE DE SANTANDER':'Norte de Santander','VALLE DEL CAUCA':'Valle del Cauca',
+      'SAN ANDRES':'San Andrés y Providencia',NARINO:'Nariño',ATLANTICO:'Atlántico',BOLIVAR:'Bolívar',BOYACA:'Boyacá',
+      CAQUETA:'Caquetá',CHOCO:'Chocó',CORDOBA:'Córdoba',GUAINIA:'Guainía',QUINDIO:'Quindío',VAUPES:'Vaupés'
+    };
+    const FALLBACK_MPIOS = {
+      BOGOTA:[4.6097,-74.0817],MEDELLIN:[6.2442,-75.5812],CALI:[3.4516,-76.5320],BARRANQUILLA:[10.9639,-74.7964],CARTAGENA:[10.3910,-75.4794],
+      CUCUTA:[7.8939,-72.5078],BUCARAMANGA:[7.1193,-73.1227],BARRANCABERMEJA:[7.0653,-73.8547],RIOHACHA:[11.5444,-72.9072],MAICAO:[11.3832,-72.2432],
+      URIBIA:[11.7139,-72.2660],ALBANIA:[11.1608,-72.5922],BARRANCAS:[10.9577,-72.7877],HATONUEVO:[11.0694,-72.7667],FONSECA:[10.8856,-72.8481],
+      VALLEDUPAR:[10.4631,-73.2532],'LA JAGUA DE IBIRICO':[9.5614,-73.3347],BECERRIL:[9.7042,-73.2792],'EL PASO':[9.6578,-73.7478],
+      CHIRIGUANA:[9.3619,-73.6022],'AGUSTIN CODAZZI':[10.0369,-73.2356],'SANTA MARTA':[11.2408,-74.1990],CIENAGA:[11.0070,-74.2476],
+      MONTERIA:[8.7480,-75.8814],MONTELIBANO:[7.9806,-75.4167],'PUERTO LIBERTADOR':[7.8889,-75.6722],AYAPEL:[8.3125,-75.1450],
+      SEGOVIA:[7.0789,-74.6994],REMEDIOS:[7.0278,-74.6939],BURITICA:[6.7197,-75.9069],CAUCASIA:[7.9865,-75.1935],'EL BAGRE':[7.6033,-74.8094],
+      ZARAGOZA:[7.4894,-74.8675],NECHI:[8.0964,-74.7756],YONDO:[7.0067,-73.9097],MARMATO:[5.4750,-75.5992],'PUERTO BOYACA':[5.9758,-74.5883],
+      TUNJA:[5.5353,-73.3678],SOGAMOSO:[5.7143,-72.9339],YOPAL:[5.3378,-72.3959],TAURAMENA:[5.0167,-72.7500],AGUAZUL:[5.1728,-72.5471],
+      'PUERTO GAITAN':[4.3133,-72.0816],VILLAVICENCIO:[4.1420,-73.6266],ACACIAS:[3.9870,-73.7580],'CASTILLA LA NUEVA':[3.8264,-73.6889],
+      ARAUCA:[7.0847,-70.7591],ARAUQUITA:[7.0292,-71.4281],SARAVENA:[6.9544,-71.8769],'PUERTO ASIS':[0.5133,-76.5008],ORITO:[0.6675,-76.8742],
+      VILLAGARZON:[1.0297,-76.6164],MOCOA:[1.1528,-76.6521],NEIVA:[2.9273,-75.2819],AIPE:[3.2222,-75.2367],IBAGUE:[4.4389,-75.2322],
+      CAJAMARCA:[4.4422,-75.4286],PASTO:[1.2136,-77.2811],TUMACO:[1.8067,-78.7647],POPAYAN:[2.4419,-76.6063],BUENAVENTURA:[3.8801,-77.0312],
+      QUIBDO:[5.6947,-76.6611],ISTMINA:[5.1606,-76.6840],FLORENCIA:[1.6144,-75.6062],SINCELEJO:[9.3047,-75.3978],PEREIRA:[4.8133,-75.6961],
+      MANIZALES:[5.0689,-75.5174],ARMENIA:[4.5339,-75.6811],LETICIA:[-4.2153,-69.9406],'SAN PABLO':[7.4767,-73.9242],CANTAGALLO:[7.3764,-73.9183],
+      'SANTA ROSA DEL SUR':[7.96,-74.05],TIBU:[8.6386,-72.7358]
+    };
+
+    // Estado global compartido entre ambas secciones
+    const State = {
+      activeTab: 'ert',
+      headers: [],
+      allRows: [],       // Todas las filas válidas (para Presencia Nacional)
+      uniqueMesas: [],   // Mesas únicas Col B (para Prevención ERT)
+      duplicates: [],    // Duplicados detectados Col B
+      ertFilters: { search: '', dept: '', just: '', onlyPending: false, hideEmptyCols: false, sortByLag: false },
+      mapFilters: { fases: new Set(), entidades: new Set(), gremios: new Set(), organizaciones: new Set(), actores: new Set(), territory: null },
+      map: null, deptosGeo: null, deptosLayer: null, mpiosLayer: null, geoLoaded: false,
+      daneCoords: new Map(), drawerTerr: null
+    };
+
+    // =========================================================================
+    // 2. UTILIDADES DE LIMPIEZA, FECHAS Y NORMALIZACIÓN
+    // =========================================================================
+    const $ = id => document.getElementById(id);
+    const clean = v => (v == null ? '' : String(v).replace(/\s+/g, ' ').trim());
+    const norm = s => clean(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+
+    /** Manejo seguro del logo del Ministerio (GitHub raw -> ruta local -> ícono SVG) */
+    function handleLogoError(img) {
+      if (!img.dataset.triedLocal) {
+        img.dataset.triedLocal = '1';
+        img.src = LOGO_LOCAL;
+      } else {
+        img.classList.add('hidden');
+        const fb = $('ministryLogoFallback');
+        fb.classList.remove('hidden');
+        fb.classList.add('flex');
+      }
+    }
+
+    function normDepto(name) {
+      const n = norm(name);
+      if (!n) return '';
+      if (n.includes('BOGOTA') || n.includes('SANTAFE')) return 'BOGOTA';
+      if (n.includes('SAN ANDRES') || n.includes('ARCHIPIELAGO') || n.includes('PROVIDENCIA')) return 'SAN ANDRES';
+      if (n.includes('VALLE')) return 'VALLE DEL CAUCA';
+      if (n.includes('GUAJIRA')) return 'LA GUAJIRA';
+      if (n.includes('NORTE') && n.includes('SANTANDER')) return 'NORTE DE SANTANDER';
+      for (const k of Object.keys(DEPTO_CENTROIDS)) if (n === k || (k.length > 5 && n.includes(k))) return k;
+      return n;
+    }
+
+    const fmtDepto = k => DEPTO_NAMES[k] || k.toLowerCase().replace(/\b\w/g, l => l.toUpperCase());
+
+    /** Separa celdas delimitadas por coma/punto y coma/salto de línea, deduplicando por clave normalizada */
+    function splitTokens(val) {
+      const raw = clean(val);
+      if (!raw) return [];
+      const seen = new Map();
+      for (let p of raw.split(/[,;\n]+/)) {
+        p = p.trim().replace(/\.$/, '').trim();
+        if (!p || p === '-' || /^(n\/a|no aplica)$/i.test(p)) continue;
+        const k = norm(p);
+        if (k && !seen.has(k)) seen.set(k, p);
+      }
+      return Array.from(seen.entries()).map(([key, label]) => ({ key, label }));
+    }
+
+    const cleanJust = v => clean(v).replace(/^\d+\s*[.)\-–:]\s*/, '').trim() || 'Sin especificar';
+
+    function matchPhase(raw) {
+      const n = norm(raw);
+      return PHASES.slice(1).find(p => n.includes(p.key)) || PHASES[0];
+    }
+
+    /** Parsea fechas de Excel sin corrimiento de zona horaria (serial, año solo, DD/MM/AAAA o ISO) */
+    function parseExcelDate(raw, isStart = false) {
+      if (raw == null || raw === '') return null;
+      if (typeof raw === 'number' && !isNaN(raw)) {
+        if (raw >= 1900 && raw <= 2100 && Number.isInteger(raw)) return isStart ? new Date(raw, 0, 1) : new Date(raw, 11, 31);
+        if (raw > 20000 && raw < 80000) {
+          const d = new Date(Math.round(raw - 25569) * 86400000);
+          return new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
+        }
+        return null;
+      }
+      if (raw instanceof Date && !isNaN(raw.getTime())) {
+        const adj = new Date(raw.getTime() + 43200000);
+        return new Date(adj.getUTCFullYear(), adj.getUTCMonth(), adj.getUTCDate());
+      }
+      const s = String(raw).trim();
+      if (/^\d{4}$/.test(s)) return isStart ? new Date(+s, 0, 1) : new Date(+s, 11, 31);
+      let m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})$/);
+      if (m) {
+        let y = +m[3]; if (y < 100) y += 2000;
+        const d = new Date(y, +m[2] - 1, +m[1]);
+        return isNaN(d.getTime()) ? null : d;
+      }
+      m = s.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})/);
+      if (m) {
+        const d = new Date(+m[1], +m[2] - 1, +m[3]);
+        return isNaN(d.getTime()) ? null : d;
+      }
+      const d = new Date(s);
+      return isNaN(d.getTime()) ? null : new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    }
+
+    const fmtDate = d => d instanceof Date && !isNaN(d) ? `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}` : 'Sin fecha';
+
+    /** % Esperado con lógica Microsoft Project (corrige caso start === end) */
+    function calcExpected(start, end, today) {
+      if (!start || !end) return null;
+      const s = start.getTime(), e = end.getTime(), t = today.getTime();
+      if (e < s) return null;
+      if (e === s) return t >= e ? 100 : 0;
+      if (t <= s) return 0;
+      if (t >= e) return 100;
+      return Math.max(0, Math.min(100, ((t - s) / (e - s)) * 100));
+    }
+
+    const getLag = m => m.expectedPct == null ? null : m.expectedPct - m.phase.weight;
+
+    // =========================================================================
+    // 3. CAMBIO DE SECCIONES Y MODALES
+    // =========================================================================
+    function switchSection(tab) {
+      State.activeTab = tab;
+      const isErt = tab === 'ert';
+      document.body.classList.toggle('lg:h-screen', !isErt);
+      document.body.classList.toggle('lg:overflow-hidden', !isErt);
+      $('section-ert').classList.toggle('hidden', !isErt);
+      $('main-footer').classList.toggle('hidden', !isErt);
+      $('section-presencia').classList.toggle('hidden', isErt);
+
+      $('tab-ert').className = `flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition cursor-pointer ${isErt ? 'bg-min-navy text-white shadow-sm' : 'text-slate-600 hover:text-min-navy'}`;
+      $('tab-presencia').className = `flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition cursor-pointer ${!isErt ? 'bg-min-navy text-white shadow-sm' : 'text-slate-600 hover:text-min-navy'}`;
+
+      $('headerTitle').textContent = isErt ? 'Prevención ERT' : 'Presencia Nacional';
+      $('headerSubtitle').textContent = isErt
+        ? 'Tablero de seguimiento estratégico y monitoreo por fases de prevención de conflictividad'
+        : 'Cruce matricial interactivo · Espacios de Diálogo';
+
+      if (!isErt) ensureMapReady();
+    }
+
+    function closeModals() {
+      ['duplicatesModal', 'mesaDetailModal', 'fullRowModal'].forEach(id => $(id).classList.add('hidden'));
+    }
+
+    // =========================================================================
+    // 4. CARGA UNIFICADA DE DATOS (UNA SOLA PETICIÓN PARA AMBOS TABLEROS)
+    // =========================================================================
+    async function loadData() {
+      $('connectionWarning').classList.add('hidden');
+      let rawMatrix = null, dispMatrix = null;
+
+      try {
+        const res = await fetch(`${SHEET_BASE}xlsx`, { cache: 'no-store' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const wb = XLSX.read(await res.arrayBuffer(), { type: 'array', cellDates: false });
+        const sh = wb.Sheets[wb.SheetNames[0]];
+        rawMatrix  = XLSX.utils.sheet_to_json(sh, { header: 1, raw: true,  defval: '' });
+        dispMatrix = XLSX.utils.sheet_to_json(sh, { header: 1, raw: false, defval: '' });
+      } catch {
+        try {
+          const res = await fetch(`${SHEET_BASE}csv`, { cache: 'no-store' });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const wb = XLSX.read(await res.text(), { type: 'string' });
+          const sh = wb.Sheets[wb.SheetNames[0]];
+          rawMatrix  = XLSX.utils.sheet_to_json(sh, { header: 1, raw: false, defval: '' });
+          dispMatrix = rawMatrix;
+        } catch {
+          $('connectionWarning').classList.remove('hidden');
+          rawMatrix = dispMatrix = buildDemoMatrix();
+        }
+      }
+      processUnifiedMatrix(rawMatrix, dispMatrix);
+    }
+
+    /** Procesa la matriz una única vez generando el modelo de datos para ambas secciones */
+    function processUnifiedMatrix(rawMatrix, dispMatrix) {
+      if (!rawMatrix || rawMatrix.length < 2) return;
+
+      // Detectar la fila de encabezados por mayor coincidencia en las primeras 6 filas
+      let headerIdx = 0, bestScore = -1;
+      for (let r = 0; r < Math.min(6, rawMatrix.length); r++) {
+        const txt = (rawMatrix[r] || []).map(c => norm(c)).join(' ');
+        const score = ['DEPARTAMENTO','MUNICIPIO','MESA','FASE','ACTORES','FECHA'].reduce((s, kw) => s + (txt.includes(kw) ? 1 : 0), 0);
+        if (score >= bestScore && score > 0) { bestScore = score; headerIdx = r; }
+      }
+
+      const hdrRow = dispMatrix[headerIdx] || rawMatrix[headerIdx] || [];
+      State.headers = hdrRow.map(clean);
+
+      // Detección dinámica con respaldo a columnas estándar (G=6, H=7)
+      let deptCol = State.headers.findIndex(h => norm(h).includes('DEPARTAMENTO') || /^DEPTO\.?$/.test(norm(h)));
+      let muniCol = State.headers.findIndex(h => norm(h).includes('MUNICIPIO') || /^MPIO\.?$/.test(norm(h)));
+      if (deptCol < 0) deptCol = COL.DEPTO;
+      if (muniCol < 0) muniCol = COL.MPIO;
+
+      const hMesa = norm(State.headers[COL.MESA]), hDepto = norm(State.headers[deptCol]), hFase = norm(State.headers[COL.FASE]);
+      const now = new Date(), today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+
+      const allRows = [], uniqueMesas = [], seenMesa = new Map(), seenExact = new Map(), dups = new Map();
+      const getRowSig = row => {
+        const vals = Array.from({ length: Math.max(State.headers.length, row.length) }, (_, c) => clean(row[c]));
+        while (vals.length && vals[vals.length - 1] === '') vals.pop();
+        return vals.join('\u001F');
+      };
+
+      for (let i = headerIdx + 1; i < rawMatrix.length; i++) {
+        const rRaw = rawMatrix[i] || [], rDisp = dispMatrix[i] || rRaw;
+        const mesa = clean(rDisp[COL.MESA] ?? rRaw[COL.MESA]);
+        const mesaKey = norm(mesa);
+        if (!mesaKey) continue;
+
+        // Evitar filas que repitan encabezados
+        const nDepto = norm(rDisp[deptCol]), nFase = norm(rDisp[COL.FASE]);
+        if ((hMesa && mesaKey === hMesa) || (hDepto && nDepto === hDepto) || (hFase && nFase === hFase) || nDepto === 'DEPARTAMENTO') continue;
+
+        const phaseObj = matchPhase(rDisp[COL.FASE] ?? rRaw[COL.FASE]);
+        const faseRaw = clean(rDisp[COL.FASE]);
+        const mapFase = phaseObj.key !== 'SIN_FASE' ? phaseObj.mapLabel : (faseRaw || 'Sin fase');
+
+        // Departamentos y municipios (soporta múltiples separados por coma)
+        const deptos = [];
+        const seenD = new Set();
+        for (const t of splitTokens(rDisp[deptCol])) {
+          const dk = normDepto(t.label);
+          if (dk && !seenD.has(dk)) { seenD.add(dk); deptos.push({ key: dk, label: fmtDepto(dk) }); }
+        }
+        const primaryDepto = deptos[0]?.key || '';
+        const mpios = splitTokens(rDisp[muniCol])
+          .filter(t => !INVALID_MPIO.has(t.key))
+          .map(t => ({ key: `${primaryDepto}|${t.key}`, normName: t.key, label: t.label, deptoKey: primaryDepto, deptoLabel: primaryDepto ? fmtDepto(primaryDepto) : 'Sin departamento' }));
+
+        const startDate = parseExcelDate(rRaw[COL.INI], true);
+        const endDate   = parseExcelDate(rRaw[COL.FIN], false);
+
+        const rec = {
+          id: i, excelRow: i + 1, key: mesaKey, name: mesa,
+          justificacion: cleanJust(rDisp[COL.JUST]),
+          conflicto: clean(rDisp[COL.CONFLICTO]),
+          departamento: clean(rDisp[deptCol]) || 'Sin departamento',
+          municipio: clean(rDisp[muniCol]) || 'Sin municipio',
+          deptos, mpios, isDeptoOnly: mpios.length === 0 && deptos.length > 0,
+          actores: splitTokens(rDisp[COL.ACTORES]),
+          entidades: splitTokens(rDisp[COL.ENTIDADES]),
+          gremios: splitTokens(rDisp[COL.GREMIOS]),
+          organizaciones: splitTokens(rDisp[COL.ORGS]),
+          phase: phaseObj, mapFase, startDate, endDate,
+          expectedPct: calcExpected(startDate, endDate, today),
+          isDuplicate: false, dispRow: rDisp
+        };
+
+        allRows.push(rec);
+
+        // Solo genera alerta si la columna B se repite y el 100% de la fila es idéntico
+        const rowSig = getRowSig(rDisp);
+        if (seenExact.has(rowSig)) {
+          const orig = seenExact.get(rowSig);
+          orig.isDuplicate = rec.isDuplicate = true;
+          if (!dups.has(rowSig)) dups.set(rowSig, { name: orig.name, occurrences: [orig, rec] });
+          else dups.get(rowSig).occurrences.push(rec);
+        } else {
+          seenExact.set(rowSig, rec);
+        }
+
+        if (!seenMesa.has(mesaKey)) {
+          seenMesa.set(mesaKey, rec);
+          uniqueMesas.push(rec);
+        }
+      }
+
+      State.allRows = allRows;
+      State.uniqueMesas = uniqueMesas;
+      State.duplicates = Array.from(dups.values());
+
+      populateDeptFilter();
+      renderErtDashboard();
+      if (State.activeTab === 'presencia' || State.map) renderPresenciaDashboard();
+    }
+
+    // =========================================================================
+    // 5. SECCIÓN 1: PREVENCIÓN ERT (KPIs, GRÁFICO DE TUBO, KANBAN)
+    // =========================================================================
+    function populateDeptFilter() {
+      const sel = $('deptFilter'), cur = State.ertFilters.dept;
+      const depts = [...new Set(State.uniqueMesas.map(m => m.departamento).filter(d => d && d !== 'Sin departamento'))].sort((a,b) => a.localeCompare(b,'es'));
+      sel.innerHTML = '<option value="">Todos los departamentos</option>' + depts.map(d => `<option value="${esc(d)}">${esc(d)}</option>`).join('');
+      sel.value = depts.includes(cur) ? cur : (State.ertFilters.dept = '');
+    }
+
+    function renderErtDashboard() {
+      const mesas = State.uniqueMesas, total = mesas.length;
+
+      // Alerta duplicados
+      $('duplicateAlertBanner').classList.toggle('hidden', State.duplicates.length === 0);
+      $('duplicateCountText').textContent = State.duplicates.length;
+
+      // KPI 1: Mesas y Conflictos
+      $('kpiTotalMesas').textContent = total;
+      $('kpiTotalConflictos').textContent = new Set(mesas.map(m => norm(m.conflicto)).filter(Boolean)).size;
+      const rowsEl = $('kpiTotalRowsInfo');
+      rowsEl.classList.toggle('hidden', State.allRows.length === total);
+      rowsEl.textContent = `Registros procesados: ${State.allRows.length}`;
+      const uDepts = new Set(mesas.map(m => norm(m.departamento)).filter(d => d && d !== 'SIN DEPARTAMENTO')).size;
+      $('kpiDeptCountInfo').textContent = `${uDepts} departamento${uDepts === 1 ? '' : 's'}`;
+
+      // KPI 2: % Avance
+      const avgAv = total ? mesas.reduce((a, m) => a + m.phase.weight, 0) / total : 0;
+      $('kpiAvanceReal').textContent = `${avgAv.toFixed(1)}%`;
+      $('barAvanceReal').style.width = `${Math.min(100, avgAv)}%`;
+      $('kpiCompletedCount').textContent = `${mesas.filter(m => m.phase.key === 'RELACIONAR').length} en Relacionar`;
+
+      // KPI 3: % Esperado y franja de fechas
+      const valid = mesas.filter(m => m.expectedPct != null);
+      const avgEsp = valid.length ? valid.reduce((a, m) => a + m.expectedPct, 0) / valid.length : 0;
+      $('kpiEsperado').textContent = `${avgEsp.toFixed(1)}%`;
+      $('barEsperado').style.width = `${Math.min(100, avgEsp)}%`;
+      $('kpiValidDatesInfo').textContent = `${valid.length} con fechas válidas`;
+
+      const starts = mesas.map(m => m.startDate).filter(Boolean), ends = mesas.map(m => m.endDate).filter(Boolean);
+      $('kpiDateRangeLabel').textContent = starts.length && ends.length
+        ? `${fmtDate(new Date(Math.min(...starts)))} → ${fmtDate(new Date(Math.max(...ends)))}`
+        : 'Sin rango de fechas';
+
+      const brecha = avgAv - avgEsp, bEl = $('kpiBrechaBadge');
+      bEl.textContent = `Brecha: ${brecha > 0 ? '+' : ''}${brecha.toFixed(1)}%`;
+      bEl.className = `text-xs font-bold px-2 py-0.5 rounded-md ${brecha >= 0 ? 'bg-min-tealLight text-min-teal' : brecha >= -15 ? 'bg-min-goldLight text-min-goldDark' : 'bg-min-redLight text-min-red'}`;
+
+      renderJustificacionChart();
+      renderKanban();
+    }
+
+    function renderJustificacionChart() {
+      const mesas = State.uniqueMesas, total = mesas.length, active = State.ertFilters.just;
+      $('justificacionTotalBadge').textContent = `${total} mesa${total === 1 ? '' : 's'}`;
+      $('btnClearJustificacion').classList.toggle('hidden', !active);
+
+      if (!total) {
+        $('justificacionTubeBar').innerHTML = '<div class="w-full h-full flex items-center justify-center text-xs text-slate-400">Sin datos disponibles</div>';
+        $('justificacionLegend').innerHTML = '';
+        return;
+      }
+
+      const groups = new Map();
+      mesas.forEach(m => {
+        const k = norm(m.justificacion) || 'SIN ESPECIFICAR';
+        if (!groups.has(k)) groups.set(k, { key: k, label: m.justificacion, count: 0 });
+        groups.get(k).count++;
+      });
+      const sorted = [...groups.values()].sort((a, b) => b.count - a.count);
+
+      $('justificacionTubeBar').innerHTML = sorted.map((it, i) => {
+        const pct = (it.count / total) * 100, pctTxt = `${pct.toFixed(1)}%`, col = TUBE_COLORS[i % TUBE_COLORS.length];
+        const sel = active === it.key, dim = active && !sel;
+        return `<button type="button" data-just="${esc(it.key)}" style="width:${pct}%;background:${col}"
+          title="${esc(it.label)}: ${pctTxt} (${it.count} ${it.count===1?'mesa':'mesas'}) — Clic para filtrar"
+          class="h-full flex items-center justify-center text-white text-[11px] font-bold transition-all hover:brightness-110 overflow-hidden whitespace-nowrap px-1 border-r border-white/25 last:border-r-0 cursor-pointer ${dim?'opacity-35':''} ${sel?'ring-2 ring-inset ring-white/90':''}">
+          ${pct >= 9 ? pctTxt : pct >= 5 ? `${Math.round(pct)}%` : ''}
+        </button>`;
+      }).join('');
+
+      $('justificacionLegend').innerHTML = sorted.map((it, i) => {
+        const pctTxt = `${((it.count / total) * 100).toFixed(1)}%`, col = TUBE_COLORS[i % TUBE_COLORS.length];
+        const sel = active === it.key, dim = active && !sel;
+        return `<button type="button" data-just="${esc(it.key)}"
+          class="w-full text-left flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl border transition cursor-pointer ${sel ? 'bg-min-light/70 border-min-blue ring-2 ring-min-blue/25 shadow-sm' : dim ? 'bg-slate-50/70 border-slate-200/70 opacity-60 hover:opacity-100' : 'bg-slate-50 border-slate-200/80 hover:border-min-blue/50 hover:bg-white'}">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="w-3 h-3 rounded-full shrink-0 shadow-sm" style="background:${col}"></span>
+            <span class="text-xs font-semibold text-slate-700 truncate" title="${esc(it.label)}">${esc(it.label)}</span>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <span class="text-xs font-extrabold text-min-navy">${pctTxt}</span>
+            <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-600">${it.count}</span>
+          </div>
+        </button>`;
+      }).join('');
+    }
+
+    function renderKanban() {
+      const f = State.ertFilters, sNorm = norm(f.search), board = $('kanbanBoard');
+      $('btnClearFilters').classList.toggle('hidden', !(sNorm || f.dept || f.just || f.onlyPending || f.hideEmptyCols || f.sortByLag));
+
+      const filtered = State.uniqueMesas.filter(m => {
+        if (f.dept && m.departamento !== f.dept) return false;
+        if (f.just && (norm(m.justificacion) || 'SIN ESPECIFICAR') !== f.just) return false;
+        if (f.onlyPending && !(getLag(m) > 0)) return false;
+        if (sNorm && !norm(`${m.name} ${m.departamento} ${m.municipio}`).includes(sNorm)) return false;
+        return true;
+      });
+
+      const cols = PHASES.map(phase => {
+        const items = filtered.filter(m => m.phase.key === phase.key).sort((a, b) => {
+          if (f.sortByLag) {
+            const la = getLag(a), lb = getLag(b);
+            if (la == null && lb == null) return a.name.localeCompare(b.name, 'es');
+            if (la == null) return 1; if (lb == null) return -1;
+            return lb - la;
+          }
+          return a.name.localeCompare(b.name, 'es');
+        });
+        return { phase, items };
+      });
+
+      const visible = f.hideEmptyCols ? cols.filter(c => c.items.length > 0) : cols;
+      if (!visible.length) {
+        board.className = 'grid grid-cols-1 gap-4 min-h-[260px]';
+        board.innerHTML = `<div class="bg-white rounded-2xl border border-dashed border-slate-300 p-10 flex flex-col items-center justify-center text-center">
+          <p class="text-sm font-bold text-slate-600">No hay mesas que coincidan con los filtros seleccionados</p>
+          <p class="text-xs text-slate-400 mt-1">Prueba ajustando o limpiando los filtros activos.</p></div>`;
+        return;
+      }
+
+      const xlCols = ['','xl:grid-cols-1','xl:grid-cols-2','xl:grid-cols-3','xl:grid-cols-4','xl:grid-cols-5','xl:grid-cols-6'][visible.length] || 'xl:grid-cols-6';
+      board.className = `grid grid-flow-col auto-cols-[minmax(270px,1fr)] xl:grid-flow-row ${xlCols} gap-4 min-h-[460px]`;
+
+      board.innerHTML = visible.map(({ phase, items }) => `
+        <div class="bg-slate-100/80 rounded-2xl border ${phase.brd} flex flex-col max-h-[680px] overflow-hidden">
+          <div class="${phase.hBg} text-white px-4 py-3 flex items-center justify-between gap-2 shrink-0">
+            <div class="min-w-0">
+              <h3 class="text-xs sm:text-sm font-extrabold tracking-wide uppercase truncate">${esc(phase.label)}</h3>
+              <p class="text-[11px] text-white/80 font-medium">${phase.weight}% de avance</p>
+            </div>
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-white/20 shrink-0">${items.length}</span>
+          </div>
+          <div class="p-3 space-y-2.5 overflow-y-auto custom-scroll flex-1">
+            ${items.length ? items.map(m => {
+              const lag = getLag(m), behind = lag != null && lag > 0;
+              return `<button type="button" data-mesa-id="${m.id}" class="w-full text-left bg-white rounded-xl p-3.5 border border-slate-200 border-l-4 ${phase.acc} shadow-sm hover:shadow-md hover:-translate-y-0.5 transition cursor-pointer space-y-2">
+                <div class="flex items-start justify-between gap-2">
+                  <h4 class="text-xs sm:text-sm font-bold text-min-navy leading-snug line-clamp-3">${esc(m.name)}</h4>
+                  ${m.isDuplicate ? '<span title="Mesa repetida en la matriz origen" class="shrink-0 w-2.5 h-2.5 rounded-full bg-min-red mt-1"></span>' : ''}
+                </div>
+                <div class="space-y-1 text-[11px] text-slate-600">
+                  <div class="flex items-center gap-1.5">
+                    <svg class="w-3.5 h-3.5 text-min-blue shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                    <span class="font-semibold text-slate-700 truncate">${esc(m.departamento)}</span>
+                  </div>
+                  <div class="pl-5 text-slate-500 truncate">${esc(m.municipio)}</div>
+                </div>
+                ${m.expectedPct != null ? `<div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2 text-[11px]">
+                  <span class="text-slate-500">Esperado: <strong class="text-slate-700">${m.expectedPct.toFixed(0)}%</strong></span>
+                  ${behind ? `<span class="px-1.5 py-0.5 rounded-md font-bold bg-min-redLight text-min-red">Rezago -${lag.toFixed(0)}%</span>` : '<span class="px-1.5 py-0.5 rounded-md font-bold bg-min-tealLight text-min-teal">Al día</span>'}
+                </div>` : ''}
+              </button>`;
+            }).join('') : '<div class="h-full min-h-[120px] flex items-center justify-center p-4 border border-dashed border-slate-300 rounded-xl bg-white/50 text-xs font-medium text-slate-400">Sin mesas en esta fase</div>'}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function openDuplicatesModal() {
+      $('duplicatesModalBody').innerHTML = State.duplicates.length ? State.duplicates.map(dup => `
+        <div class="p-4 rounded-xl bg-min-redLight/60 border border-red-200 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <h4 class="text-sm font-bold text-red-950">${esc(dup.name)}</h4>
+            <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-min-red text-white shrink-0">${dup.occurrences.length} registros</span>
+          </div>
+          <div class="space-y-1.5">${dup.occurrences.map(o => `
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs bg-white px-3 py-2 rounded-lg border border-red-100">
+              <span class="font-bold text-min-red">Fila ${o.excelRow}</span>
+              <span class="text-slate-600">${esc(o.departamento)} · ${esc(o.municipio)}</span>
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${o.phase.bBg}">${esc(o.phase.label)}</span>
+            </div>`).join('')}
+          </div>
+        </div>`).join('') : '<p class="text-sm text-slate-500">No se encontraron mesas repetidas.</p>';
+      $('duplicatesModal').classList.remove('hidden');
+    }
+
+    function openMesaDetail(id) {
+      const m = State.uniqueMesas.find(x => x.id === id);
+      if (!m) return;
+      $('detailPhaseBadge').textContent = `${m.phase.label} (${m.phase.weight}%)`;
+      $('detailMesaName').textContent = m.name;
+      const lag = getLag(m);
+      const badge = lag == null ? '<span class="text-xs font-semibold text-slate-500">Sin cálculo</span>'
+        : lag > 0 ? `<span class="px-2 py-0.5 rounded-md text-xs font-bold bg-min-redLight text-min-red">Rezago de ${lag.toFixed(1)}%</span>`
+        : `<span class="px-2 py-0.5 rounded-md text-xs font-bold bg-min-tealLight text-min-teal">Al día (${Math.abs(lag).toFixed(1)}% sobre esperado)</span>`;
+
+      $('mesaDetailBody').innerHTML = `
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80"><p class="text-[11px] font-bold uppercase text-slate-400">Departamento</p><p class="text-sm font-bold text-min-navy mt-0.5">${esc(m.departamento)}</p></div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80"><p class="text-[11px] font-bold uppercase text-slate-400">Municipio</p><p class="text-sm font-bold text-min-navy mt-0.5">${esc(m.municipio)}</p></div>
+        </div>
+        <div class="p-3.5 rounded-xl bg-min-light/50 border border-blue-100"><p class="text-[11px] font-bold uppercase text-min-blue">Justificación misional para participación</p><p class="text-xs sm:text-sm font-semibold text-slate-800 mt-1">${esc(m.justificacion)}</p></div>
+        ${m.conflicto ? `<div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80"><p class="text-[11px] font-bold uppercase text-slate-400">Conflicto a prevenir</p><p class="text-xs sm:text-sm font-medium text-slate-700 mt-1">${esc(m.conflicto)}</p></div>` : ''}
+        <div class="grid grid-cols-2 gap-3">
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80"><p class="text-[11px] font-bold uppercase text-slate-400">Fecha inicio</p><p class="text-xs sm:text-sm font-bold text-slate-700 mt-0.5">${fmtDate(m.startDate)}</p></div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80"><p class="text-[11px] font-bold uppercase text-slate-400">Fecha fin</p><p class="text-xs sm:text-sm font-bold text-slate-700 mt-0.5">${fmtDate(m.endDate)}</p></div>
+        </div>
+        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-3">
+          <div><p class="text-[11px] font-bold uppercase text-slate-400">% Esperado a hoy</p><p class="text-base font-extrabold text-min-goldDark">${m.expectedPct != null ? m.expectedPct.toFixed(1) + '%' : 'Sin fechas completas'}</p></div>
+          <div>${badge}</div>
+        </div>
+        <div class="p-3.5 rounded-xl bg-min-goldLight/60 border border-amber-200/80 space-y-1">
+          <p class="text-[11px] font-bold uppercase text-min-goldDark">Objetivo de la fase ${esc(m.phase.label)}</p>
+          <p class="text-xs text-slate-700 leading-relaxed">${esc(m.phase.obj)}</p>
+          <p class="text-[11px] font-semibold text-min-navy pt-1">Resultado esperado: ${esc(m.phase.res)}</p>
+        </div>`;
+      $('mesaDetailModal').classList.remove('hidden');
+    }
+
+    // =========================================================================
+    // 6. SECCIÓN 2: PRESENCIA NACIONAL (MAPA LEAFLET + CRUCE MATRICIAL)
+    // =========================================================================
+    async function ensureMapReady() {
+      const loader = $('map-loader'), errorBox = $('map-error'), statusEl = $('loader-status');
+      errorBox.classList.add('hidden');
+
+      try {
+        if (!State.map) {
+          State.map = L.map('map', { center: [4.5709, -74.2973], zoom: 5.5, minZoom: 4, maxZoom: 14, zoomSnap: 0.25, zoomControl: true });
+          const base = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', { attribution: '&copy; Esri &mdash; Esri, DeLorme, NAVTEQ', maxZoom: 16 });
+          const refs = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}', { maxZoom: 16, pane: 'overlayPane' });
+          let fb = false;
+          base.on('tileerror', () => {
+            if (fb) return; fb = true;
+            if (State.map.hasLayer(base)) State.map.removeLayer(base);
+            if (State.map.hasLayer(refs)) State.map.removeLayer(refs);
+            L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap contributors', maxZoom: 19 }).addTo(State.map);
+          });
+          base.addTo(State.map); refs.addTo(State.map);
+          State.mpiosLayer = L.layerGroup().addTo(State.map);
+        }
+
+        if (!State.geoLoaded) {
+          statusEl.textContent = 'Cargando cartografía de Colombia y datos de mesas...';
+          loader.classList.remove('hidden');
+          await loadGeoResources();
+          State.geoLoaded = true;
+        }
+
+        renderPresenciaDashboard();
+        setTimeout(() => State.map && State.map.invalidateSize(), 200);
+        loader.classList.add('hidden');
+      } catch (err) {
+        console.error('Error al inicializar Presencia Nacional:', err);
+        loader.classList.add('hidden');
+        $('error-detail').textContent = err.message || 'Verifica tu conexión a internet o los permisos del enlace.';
+        errorBox.classList.remove('hidden');
+      }
+    }
+
+    async function retryPresenciaLoad() {
+      State.geoLoaded = false;
+      $('map-error').classList.add('hidden');
+      $('map-loader').classList.remove('hidden');
+      await loadData();
+      await ensureMapReady();
+    }
+
+    async function loadGeoResources() {
+      for (const url of GEO_URLS) {
+        try { const r = await fetch(url); if (r.ok) { State.deptosGeo = await r.json(); break; } } catch {}
+      }
+      try {
+        const r = await fetch(DANE_URL);
+        if (r.ok) {
+          for (const it of await r.json()) {
+            const d = normDepto(it.dpto || it.nom_dpto || ''), m = norm(it.nom_mpio || it.municipio || '');
+            const lat = parseFloat(String(it.latitud || '').replace(',', '.')), lng = parseFloat(String(it.longitud || '').replace(',', '.'));
+            if (m && !isNaN(lat) && !isNaN(lng) && lat > -5 && lat < 14 && lng < -66 && lng > -83) {
+              if (d) State.daneCoords.set(`${d}|${m}`, [lat, lng]);
+              if (!State.daneCoords.has(m)) State.daneCoords.set(m, [lat, lng]);
+            }
+          }
+        }
+      } catch {}
+    }
+
+    function getMpioCoords(deptoKey, mpioLabel, allDeptos = []) {
+      const m = norm(mpioLabel);
+      if (deptoKey && State.daneCoords.has(`${deptoKey}|${m}`)) return State.daneCoords.get(`${deptoKey}|${m}`);
+      for (const d of allDeptos) if (State.daneCoords.has(`${d.key}|${m}`)) return State.daneCoords.get(`${d.key}|${m}`);
+      if (State.daneCoords.has(m)) return State.daneCoords.get(m);
+      if (FALLBACK_MPIOS[m]) return FALLBACK_MPIOS[m];
+      for (const [k, coords] of State.daneCoords.entries()) {
+        if (k.includes('|')) {
+          const [d, nm] = k.split('|');
+          if ((!deptoKey || d === deptoKey) && (nm.startsWith(m) || m.startsWith(nm))) return coords;
+        }
+      }
+      const base = DEPTO_CENTROIDS[deptoKey] || [4.5709, -74.2973];
+      let h = 0; for (let i = 0; i < m.length; i++) h = ((h << 5) - h) + m.charCodeAt(i);
+      return [base[0] + ((h % 100) / 100) * 0.24 - 0.12, base[1] + (((h >> 4) % 100) / 100) * 0.24 - 0.12];
+    }
+
+    function resetMapView() { State.map && State.map.flyTo([4.5709, -74.2973], 5.5, { duration: 0.7 }); }
+
+    /** Motor de cruce matricial facetado (normalizado para evitar duplicados por mayúsculas/tildes) */
+    function rowMatchesMap(row, exclude = null) {
+      const f = State.mapFilters;
+      if (exclude !== 'fases' && f.fases.size && !f.fases.has(norm(row.mapFase))) return false;
+      if (exclude !== 'entidades' && f.entidades.size && !row.entidades.some(e => f.entidades.has(e.key))) return false;
+      if (exclude !== 'gremios' && f.gremios.size && !row.gremios.some(g => f.gremios.has(g.key))) return false;
+      if (exclude !== 'organizaciones' && f.organizaciones.size && !row.organizaciones.some(o => f.organizaciones.has(o.key))) return false;
+      if (exclude !== 'actores' && f.actores.size && !row.actores.some(a => f.actores.has(a.key))) return false;
+      if (exclude !== 'territory' && f.territory) {
+        if (f.territory.type === 'depto' && !row.deptos.some(d => d.key === f.territory.key)) return false;
+        if (f.territory.type === 'mpio' && !row.mpios.some(m => m.key === f.territory.key)) return false;
+      }
+      return true;
+    }
+
+    function buildFacets(dim, extractor) {
+      const map = new Map();
+      for (const r of State.allRows) for (const it of extractor(r)) if (!map.has(it.key)) map.set(it.key, { key: it.key, label: it.label, count: 0 });
+      for (const r of State.allRows.filter(x => rowMatchesMap(x, dim))) {
+        const seen = new Set();
+        for (const it of extractor(r)) if (!seen.has(it.key)) { seen.add(it.key); map.get(it.key).count++; }
+      }
+      return [...map.values()];
+    }
+
+    function toggleMapFilter(dim, key) {
+      const set = State.mapFilters[dim];
+      set.has(key) ? set.delete(key) : set.add(key);
+      renderPresenciaDashboard();
+    }
+
+    function clearTerritoryFilter() { State.mapFilters.territory = null; renderPresenciaDashboard(); }
+
+    function clearAllMapFilters() {
+      const f = State.mapFilters;
+      ['fases','entidades','gremios','organizaciones','actores'].forEach(k => f[k].clear());
+      f.territory = null;
+      closeTerritoryDrawer();
+      renderPresenciaDashboard();
+    }
+
+    function renderPresenciaDashboard() {
+      const filtered = State.allRows.filter(r => rowMatchesMap(r, null));
+      const f = State.mapFilters;
+      const uMesas = new Set(filtered.map(r => r.key)), uDeptos = new Set(), uMpios = new Set();
+      filtered.forEach(r => { r.deptos.forEach(d => uDeptos.add(d.key)); r.mpios.forEach(m => uMpios.add(m.key)); });
+
+      $('kpi-mesas').textContent = uMesas.size;
+      $('kpi-deptos').textContent = uDeptos.size;
+      $('kpi-mpios').textContent = uMpios.size;
+
+      const activeN = f.fases.size + f.entidades.size + f.gremios.size + f.organizaciones.size + f.actores.size + (f.territory ? 1 : 0);
+      $('btn-clear-all').classList.toggle('hidden', !activeN);
+      $('btn-clear-all').classList.toggle('flex', !!activeN);
+      $('active-filter-count').textContent = activeN;
+
+      $('territory-filter-badge').classList.toggle('hidden', !f.territory);
+      if (f.territory) $('territory-filter-label').textContent = f.territory.label;
+
+      renderFasesBar();
+      ['entidades','gremios','organizaciones'].forEach(renderSidebarList);
+      renderActoresBar();
+      renderMapLayers(filtered);
+
+      if (State.drawerTerr) openTerritoryDrawer(State.drawerTerr.type, State.drawerTerr.key, State.drawerTerr.label, State.drawerTerr.sub);
+    }
+
+    function getPhasePalette(label) {
+      const ph = PHASES.find(p => norm(p.mapLabel) === norm(label));
+      return ph ? ph.pal : ['#E8F0FE','#004884','#004884','#3366CC'];
+    }
+
+    function renderFasesBar() {
+      const items = buildFacets('fases', r => [{ key: norm(r.mapFase), label: r.mapFase }]).sort((a, b) => {
+        if (a.label === 'Sin fase') return 1; if (b.label === 'Sin fase') return -1;
+        const ia = FASE_ORDER.indexOf(a.label), ib = FASE_ORDER.indexOf(b.label);
+        return (ia !== -1 && ib !== -1) ? ia - ib : ia !== -1 ? -1 : ib !== -1 ? 1 : a.label.localeCompare(b.label, 'es');
+      });
+      $('bar-fases').innerHTML = items.length ? items.map(it => {
+        const act = State.mapFilters.fases.has(it.key), [bg, txt, actBg, dot] = getPhasePalette(it.label);
+        return `<button type="button" data-map-dim="fases" data-map-key="${esc(it.key)}"
+          style="${act ? `background:${actBg};color:#fff;border-color:${actBg}` : `background:${bg};color:${txt};border-color:transparent`}"
+          class="shrink-0 inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer hover:shadow-sm ${!it.count && !act ? 'opacity-40' : ''}">
+          <span class="w-2 h-2 rounded-full" style="background:${act ? '#FCD116' : dot}"></span>
+          <span>${esc(it.label)}</span>
+          <span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold ${act ? 'bg-white/20 text-white' : 'bg-white/80 text-slate-700'}">${it.count}</span>
+        </button>`;
+      }).join('') : '<span class="text-xs text-slate-400">Sin datos de fases</span>';
+    }
+
+    function renderSidebarList(dim) {
+      const cfg = {
+        entidades:      { acc: 'bg-min-blue text-white',        bar: 'bg-min-sky/20',     ext: r => r.entidades },
+        gremios:        { acc: 'bg-min-yellow text-min-pnNavy', bar: 'bg-amber-200/50',   ext: r => r.gremios },
+        organizaciones: { acc: 'bg-min-green text-white',       bar: 'bg-emerald-200/50', ext: r => r.organizaciones }
+      }[dim];
+      const q = norm($(`search-${dim}`).value);
+      let items = buildFacets(dim, cfg.ext);
+      $(`count-${dim}`).textContent = items.length;
+      items.sort((a, b) => (State.mapFilters[dim].has(b.key) - State.mapFilters[dim].has(a.key)) || (b.count - a.count) || a.label.localeCompare(b.label, 'es'));
+      if (q) items = items.filter(i => i.key.includes(q));
+      const max = Math.max(...items.map(i => i.count), 1);
+
+      $(`list-${dim}`).innerHTML = items.length ? items.map(it => {
+        const act = State.mapFilters[dim].has(it.key), pct = Math.round((it.count / max) * 100);
+        return `<button type="button" data-map-dim="${dim}" data-map-key="${esc(it.key)}"
+          class="w-full text-left relative overflow-hidden rounded-xl px-2.5 py-2 border transition cursor-pointer flex items-center justify-between gap-2 ${!it.count && !act ? 'opacity-40' : ''} ${act ? `${cfg.acc} border-transparent shadow-sm font-semibold` : 'bg-white hover:bg-slate-50 border-slate-100 text-slate-700'}">
+          ${!act && it.count ? `<span class="absolute left-0 top-0 bottom-0 ${cfg.bar} pointer-events-none transition-all" style="width:${pct}%"></span>` : ''}
+          <span class="relative text-xs leading-snug break-words flex-1">${esc(it.label)}</span>
+          <span class="relative shrink-0 text-[10px] font-bold px-1.5 py-0.5 rounded-md ${act ? 'bg-black/15 text-current' : 'bg-slate-100 text-slate-600'}">${it.count}</span>
+        </button>`;
+      }).join('') : '<div class="text-xs text-slate-400 text-center py-6">Sin resultados</div>';
+    }
+
+    function renderActoresBar() {
+      const q = norm($('search-actores').value);
+      let items = buildFacets('actores', r => r.actores);
+      $('count-actores').textContent = items.length;
+      items.sort((a, b) => (State.mapFilters.actores.has(b.key) - State.mapFilters.actores.has(a.key)) || (b.count - a.count) || a.label.localeCompare(b.label, 'es'));
+      if (q) items = items.filter(i => i.key.includes(q));
+      $('bar-actores').innerHTML = items.length ? items.map(it => {
+        const act = State.mapFilters.actores.has(it.key);
+        return `<button type="button" data-map-dim="actores" data-map-key="${esc(it.key)}"
+          class="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs border transition cursor-pointer ${!it.count && !act ? 'opacity-40' : ''} ${act ? 'bg-min-pnNavy text-white border-min-pnNavy font-semibold shadow-sm' : 'bg-slate-50 hover:bg-min-pnLight text-slate-700 border-slate-200 font-medium'}">
+          <span>${esc(it.label)}</span>
+          <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md ${act ? 'bg-min-colYellow text-min-pnNavy' : 'bg-white text-min-blue border border-slate-200'}">${it.count}</span>
+        </button>`;
+      }).join('') : '<span class="text-xs text-slate-400">Sin actores coincidentes</span>';
+    }
+
+    function renderMapLayers(rows) {
+      if (!State.map) return;
+      const dGen = new Map(), dAll = new Map(), mMap = new Map();
+      for (const r of rows) {
+        for (const d of r.deptos) {
+          if (!dAll.has(d.key)) dAll.set(d.key, []);
+          dAll.get(d.key).push(r);
+          if (r.isDeptoOnly) { if (!dGen.has(d.key)) dGen.set(d.key, []); dGen.get(d.key).push(r); }
+        }
+        for (const m of r.mpios) {
+          if (!mMap.has(m.key)) mMap.set(m.key, { ...m, deptosRef: r.deptos, rows: [] });
+          mMap.get(m.key).rows.push(r);
+        }
+      }
+
+      if (State.deptosLayer) State.map.removeLayer(State.deptosLayer);
+      if (State.deptosGeo) {
+        State.deptosLayer = L.geoJSON(State.deptosGeo, {
+          style: feat => {
+            const dk = normDepto(feat.properties.NOMBRE_DPT || feat.properties.DPTO_CNMBR || feat.properties.name || '');
+            const t = State.mapFilters.territory;
+            if (t?.type === 'depto' && t.key === dk) return { fillColor:'#004884', fillOpacity:0.35, color:'#0F2C59', weight:2.2 };
+            if (dGen.has(dk)) return { fillColor:'#3366CC', fillOpacity:0.24, color:'#004884', weight:1.5, dashArray:'4 3' };
+            if (dAll.has(dk)) return { fillColor:'#3366CC', fillOpacity:0.08, color:'#3366CC', weight:1 };
+            return { fillColor:'#CBD5E1', fillOpacity:0.14, color:'#94A3B8', weight:0.7 };
+          },
+          onEachFeature: (feat, layer) => {
+            const dk = normDepto(feat.properties.NOMBRE_DPT || feat.properties.DPTO_CNMBR || feat.properties.name || '');
+            const list = dAll.get(dk) || [], gen = dGen.get(dk) || [];
+            if (!list.length) return;
+            const name = fmtDepto(dk);
+            layer.bindTooltip(`${name} · ${list.length} mesa(s)${gen.length ? ` (${gen.length} departamental)` : ''}`, { sticky: true, direction: 'top' });
+            layer.on('mouseover', () => layer.setStyle({ fillOpacity: gen.length ? 0.38 : 0.18, weight: 2 }));
+            layer.on('mouseout', () => State.deptosLayer.resetStyle(layer));
+            layer.on('click', () => openTerritoryDrawer('depto', dk, name, 'Presencia Departamental'));
+          }
+        }).addTo(State.map);
+      }
+
+      State.mpiosLayer.clearLayers();
+      for (const m of mMap.values()) {
+        const coords = getMpioCoords(m.deptoKey, m.label, m.deptosRef);
+        const cnt = m.rows.length, sel = State.mapFilters.territory?.type === 'mpio' && State.mapFilters.territory.key === m.key;
+        const size = Math.min(34, 18 + cnt * 3);
+        const icon = L.divIcon({
+          className: 'custom-muni-marker', iconSize: [size, size], iconAnchor: [size/2, size/2],
+          html: `<div class="relative flex items-center justify-center w-full h-full">
+            <span class="absolute inset-0 rounded-full ${sel ? 'bg-min-pnRed' : 'bg-min-yellow'} muni-pulse"></span>
+            <span class="relative flex items-center justify-center w-full h-full rounded-full font-extrabold text-[10px] shadow-md border-2 transition-transform hover:scale-110 ${sel ? 'bg-min-pnRed text-white border-white' : 'bg-min-yellow text-min-pnNavy border-min-pnNavy'}">${cnt}</span>
+          </div>`
+        });
+        L.marker(coords, { icon, zIndexOffset: 500 + cnt * 10 })
+          .bindTooltip(`${m.label} (${m.deptoLabel}) · ${cnt} mesa(s)`, { direction: 'top', offset: [0, -size/2] })
+          .on('click', () => openTerritoryDrawer('mpio', m.key, m.label, m.deptoLabel))
+          .addTo(State.mpiosLayer);
+      }
+
+      if (!State.deptosGeo) {
+        for (const [dk, list] of dGen.entries()) {
+          const c = DEPTO_CENTROIDS[dk]; if (!c) continue;
+          L.circle(c, { radius: 55000, color:'#004884', weight:1.5, dashArray:'4 3', fillColor:'#3366CC', fillOpacity:0.22 })
+            .bindTooltip(`${fmtDepto(dk)} · ${list.length} mesa(s)`)
+            .on('click', () => openTerritoryDrawer('depto', dk, fmtDepto(dk), 'Presencia Departamental'))
+            .addTo(State.mpiosLayer);
+        }
+      }
+    }
+
+    function openTerritoryDrawer(type, key, label, sub) {
+      State.drawerTerr = { type, key, label, sub };
+      const rows = State.allRows.filter(r => rowMatchesMap(r, null) && (type === 'mpio' ? r.mpios.some(m => m.key === key) : r.deptos.some(d => d.key === key)));
+      $('drawer-type-badge').textContent = type === 'mpio' ? 'Municipio' : 'Departamento';
+      $('drawer-title').textContent = label;
+      $('drawer-subtitle').textContent = sub;
+      $('drawer-count').textContent = `${rows.length} ${rows.length === 1 ? 'mesa' : 'mesas'}`;
+
+      const isFilt = State.mapFilters.territory?.type === type && State.mapFilters.territory.key === key;
+      const btn = $('drawer-filter-btn');
+      btn.textContent = isFilt ? 'Quitar cruce' : 'Cruzar matriz';
+      btn.className = `text-[11px] font-bold px-2.5 py-1 rounded-lg text-white transition cursor-pointer ${isFilt ? 'bg-min-pnRed hover:bg-red-700' : 'bg-min-blue hover:bg-min-pnNavy'}`;
+
+      $('drawer-content').innerHTML = rows.length ? rows.map(r => {
+        const [bg, txt] = getPhasePalette(r.mapFase);
+        return `<div class="rounded-xl border border-slate-200 bg-white p-3 shadow-sm hover:border-min-sky transition">
+          <div class="flex items-start justify-between gap-2 mb-1.5">
+            <h4 class="text-xs font-bold text-min-pnNavy leading-snug">${esc(r.name)}</h4>
+            <span class="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full" style="background:${bg};color:${txt}">${esc(r.mapFase)}</span>
+          </div>
+          ${r.isDeptoOnly ? '<div class="mb-2"><span class="text-[10px] font-semibold text-min-sky bg-min-pnLight px-1.5 py-0.5 rounded-md">Alcance departamental</span></div>' : ''}
+          <div class="bg-slate-50 border border-slate-100 rounded-lg p-2.5 mb-2.5">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-0.5">${esc(State.headers[COL.CONFLICTO] || 'Detalle principal')}</div>
+            <p class="text-xs text-slate-700 leading-relaxed">${esc(r.conflicto || 'Sin descripción registrada.')}</p>
+          </div>
+          <div class="flex justify-end">
+            <button type="button" onclick="openFullRowModal(${r.id})" class="inline-flex items-center gap-1 text-[11px] font-bold text-min-blue hover:text-min-pnNavy bg-min-pnLight hover:bg-blue-100 px-2.5 py-1 rounded-lg transition cursor-pointer">
+              <span>Ver más</span>
+              <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+              </svg>
+            </button>
+          </div>
+        </div>`;
+      }).join('') : '<div class="text-center py-8 text-xs text-slate-400">No hay mesas activas en este territorio con los filtros actuales.</div>';
+      $('territory-drawer').classList.remove('hidden');
+    }
+
+    function closeTerritoryDrawer() { State.drawerTerr = null; $('territory-drawer').classList.add('hidden'); }
+
+    function applyTerritoryFilterFromDrawer() {
+      if (!State.drawerTerr) return;
+      const { type, key, label } = State.drawerTerr, t = State.mapFilters.territory;
+      State.mapFilters.territory = (t?.type === type && t.key === key) ? null : { type, key, label };
+      renderPresenciaDashboard();
+    }
+
+    function openFullRowModal(rowId) {
+      const r = State.allRows.find(x => x.id === rowId); if (!r) return;
+      $('modal-fase-badge').textContent = r.mapFase;
+      $('modal-title').textContent = r.name;
+      const dTxt = r.deptos.map(d => d.label).join(', '), mTxt = r.mpios.map(m => m.label).join(', ');
+      $('modal-location').textContent = mTxt ? `${dTxt} — ${mTxt}` : (dTxt || 'Cobertura Nacional');
+
+      const cards = State.headers.map((h, idx) => {
+        const val = clean(r.dispRow[idx]);
+        if (!h || !val) return '';
+        const hi = idx === COL.CONFLICTO;
+        return `<div class="rounded-xl p-3.5 border ${hi ? 'bg-blue-50/70 border-min-sky/40' : 'bg-white border-slate-200'}">
+          <div class="text-[11px] font-bold uppercase tracking-wider ${hi ? 'text-min-blue' : 'text-slate-400'} mb-1">${esc(h)}</div>
+          <div class="text-xs sm:text-sm text-slate-800 leading-relaxed whitespace-pre-line">${esc(val)}</div>
+        </div>`;
+      }).filter(Boolean);
+
+      $('modal-body').innerHTML = cards.length ? `<div class="grid grid-cols-1 md:grid-cols-2 gap-3">${cards.join('')}</div>` : '<div class="text-xs text-slate-400 text-center py-6">No hay campos adicionales registrados.</div>';
+      $('fullRowModal').classList.remove('hidden');
+    }
+
+    // =========================================================================
+    // 7. DATOS DE DEMOSTRACIÓN UNIFICADOS (RESPALDO OFFLINE / CORS)
+    // =========================================================================
+    function buildDemoMatrix() {
+      const h = new Array(24).fill('');
+      h[COL.MESA]='Nombre de la Mesa'; h[COL.JUST]='Justificación misional'; h[COL.INI]='Fecha Inicio';
+      h[COL.DEPTO]='Departamento'; h[COL.MPIO]='Municipio'; h[COL.ACTORES]='Actores';
+      h[COL.ENTIDADES]='Entidades Nacionales'; h[COL.GREMIOS]='Gremios o Empresas';
+      h[COL.CONFLICTO]='Conflicto a prevenir'; h[COL.ORGS]='Organizaciones Sociales';
+      h[COL.FASE]='Fase'; h[COL.FIN]='Fecha Fin';
+
+      const row = (m,j,ini,d,mp,act,ent,gre,conf,org,fase,fin) => {
+        const r = new Array(24).fill('');
+        r[COL.MESA]=m; r[COL.JUST]=j; r[COL.INI]=ini; r[COL.DEPTO]=d; r[COL.MPIO]=mp; r[COL.ACTORES]=act;
+        r[COL.ENTIDADES]=ent; r[COL.GREMIOS]=gre; r[COL.CONFLICTO]=conf; r[COL.ORGS]=org; r[COL.FASE]=fase; r[COL.FIN]=fin;
+        return r;
+      };
+      return [h,
+        row('Mesa de Diálogo TEJ Alta Guajira','1. Prevención de conflictividad territorial','2025','La Guajira','Uribia, Maicao','Comunidades Wayúu, Alcaldía','MinEnergía, MinInterior, ANLA','Enel Green Power, SER Colombia','Acceso y uso de tierras eólicas','Asociación Autoridades Wayúu','Dialogar','31/12/2026'),
+        row('Mesa Minero Energética del Cesar','2. Transición Energética Justa','15/03/2025','Cesar','La Jagua de Ibirico, Becerril','Sindicatos, Alcaldías, Gobernación','MinEnergía, MinTrabajo, ANM','Drummond, ACM','Reconversión laboral minera','Red de Veedurías del Cesar','Actuar','30/06/2027'),
+        row('Espacio de Diálogo Bajo Cauca','1. Prevención de conflictividad territorial','2026','Antioquia','Caucasia, El Bagre','Mineros artesanales, Gobernación','MinEnergía, ANM, MinAmbiente','Mineros S.A.','Formalización minera artesanal','Mesa Minera Bajo Cauca','Reconocer','30/11/2026'),
+        row('Mesa Comunitaria Pacífico Energético','3. Fortalecimiento de control social','01/02/2025','Chocó','Quibdó','Consejos comunitarios, Alcaldía','MinEnergía, IPSE, SSPD','DISPAC','Cobertura eléctrica rural','COCOMACIA','Relacionar','15/09/2026'),
+        row('Mesa Departamental Sur de Bolívar','4. Seguimiento a compromisos previos','2026','Bolívar','','Pequeños mineros, Gobernación','MinEnergía, ANM, Defensoría','Gremio Minero Regional','Formalización minera artesanal','Asojuntas Sur de Bolívar','Cuidar','31/12/2027'),
+        row('Mesa Transición Justa Magdalena Medio','2. Transición Energética Justa','10/01/2026','Santander','Barrancabermeja','Juntas de Acción Comunal, Sindicatos','MinEnergía, ANH, ANLA','Ecopetrol, ACP','Pasivos ambientales hidrocarburos','Corporación Credhos','','30/12/2026'),
+        row('Mesa de Diálogo Piedemonte Llanero','1. Prevención de conflictividad territorial','01/05/2025','Casanare','Yopal, Tauramena','Líderes rurales, Alcaldía','MinEnergía, ANH, MinInterior','Ecopetrol, Parex','Inversión social obligatoria','Asojuntas Piedemonte','Dialogar','31/08/2026')
+      ];
+    }
+
+    // =========================================================================
+    // 8. INICIALIZACIÓN Y DELEGACIÓN DE EVENTOS
+    // =========================================================================
+    document.addEventListener('DOMContentLoaded', () => {
+      $('todayDateLabel').textContent = `Fecha de corte: ${fmtDate(new Date())}`;
+
+      // Filtros Prevención ERT
+      $('searchInput').addEventListener('input', e => { State.ertFilters.search = e.target.value; renderKanban(); });
+      $('deptFilter').addEventListener('change', e => { State.ertFilters.dept = e.target.value; renderKanban(); });
+      $('filterOnlyPending').addEventListener('change', e => { State.ertFilters.onlyPending = e.target.checked; renderKanban(); });
+      $('filterHideEmptyCols').addEventListener('change', e => { State.ertFilters.hideEmptyCols = e.target.checked; renderKanban(); });
+      $('filterSortByLag').addEventListener('change', e => { State.ertFilters.sortByLag = e.target.checked; renderKanban(); });
+      $('btnViewDuplicates').addEventListener('click', openDuplicatesModal);
+      $('btnClearJustificacion').addEventListener('click', () => { State.ertFilters.just = ''; renderJustificacionChart(); renderKanban(); });
+      $('btnClearFilters').addEventListener('click', () => {
+        State.ertFilters = { search: '', dept: '', just: '', onlyPending: false, hideEmptyCols: false, sortByLag: false };
+        ['searchInput','deptFilter'].forEach(id => $(id).value = '');
+        ['filterOnlyPending','filterHideEmptyCols','filterSortByLag'].forEach(id => $(id).checked = false);
+        renderJustificacionChart(); renderKanban();
+      });
+
+      // Delegación unificada de clics (gráfico de tubo, tarjetas Kanban y filtros matriciales)
+      document.addEventListener('click', e => {
+        const justBtn = e.target.closest('[data-just]');
+        if (justBtn) {
+          const k = justBtn.dataset.just;
+          State.ertFilters.just = State.ertFilters.just === k ? '' : k;
+          renderJustificacionChart(); renderKanban();
+          return;
+        }
+        const mesaBtn = e.target.closest('[data-mesa-id]');
+        if (mesaBtn) { openMesaDetail(+mesaBtn.dataset.mesaId); return; }
+
+        const mapBtn = e.target.closest('[data-map-dim]');
+        if (mapBtn) toggleMapFilter(mapBtn.dataset.mapDim, mapBtn.dataset.mapKey);
+      });
+
+      document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModals(); });
+      window.addEventListener('resize', () => { if (State.activeTab === 'presencia' && State.map) State.map.invalidateSize(); });
+
+      loadData();
+    });
+  </script>
+</body>
+</html>
