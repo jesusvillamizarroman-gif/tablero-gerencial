@@ -14,6 +14,9 @@
     <!-- PapaParse para Google Sheets -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
 
+    <!-- SheetJS para respaldo en formato XLSX -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
     <!-- Leaflet para el Mapa -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -64,9 +67,9 @@
         .card-hover { transition: all 0.3s ease; }
         .card-hover:hover { transform: translateY(-3px); box-shadow: 0 12px 25px -5px rgba(29, 60, 69, 0.12); border-color: #1D3C45; }
         
-        /* Estilos Bubble Map con la nueva paleta corporativa */
+        /* Estilos Bubble Map con la paleta corporativa */
         .bubble-marker {
-            background-color: rgba(29, 60, 69, 0.85); /* Primary */
+            background-color: rgba(29, 60, 69, 0.85);
             border: 2px solid white;
             border-radius: 50%;
             display: flex;
@@ -79,7 +82,7 @@
             transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
         }
         .bubble-marker:hover { transform: scale(1.1); background-color: rgba(29, 60, 69, 1); z-index: 1000 !important; }
-        .bubble-marker.active { background-color: rgba(216, 155, 43, 0.95); /* Accent */ border-color: white; transform: scale(1.15); z-index: 1001 !important; }
+        .bubble-marker.active { background-color: rgba(216, 155, 43, 0.95); border-color: white; transform: scale(1.15); z-index: 1001 !important; }
         
         /* Drawer Animations */
         .drawer-open { transform: translateX(0%); }
@@ -88,6 +91,46 @@
         /* Animación Skeleton */
         @keyframes pulse-bg { 0% { background-color: #e2e8f0; } 50% { background-color: #cbd5e1; } 100% { background-color: #e2e8f0; } }
         .skeleton { animation: pulse-bg 1.5s infinite; }
+
+        /* Botón de audio en Wayuunaiki */
+        .wayuu-audio-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 22px;
+            height: 22px;
+            min-width: 22px;
+            border-radius: 9999px;
+            color: #ffffff;
+            font-size: 10px;
+            margin-left: 6px;
+            vertical-align: middle;
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+            border: 1.5px solid rgba(255, 255, 255, 0.85);
+            flex-shrink: 0;
+            user-select: none;
+        }
+        .wayuu-audio-btn:hover {
+            transform: scale(1.18);
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
+        }
+        .wayuu-audio-btn.is-playing {
+            animation: audio-pulse 1.2s infinite;
+        }
+        .wayuu-audio-btn.narrator-highlight {
+            transform: scale(1.22);
+            box-shadow: 0 0 0 4px rgba(216, 155, 43, 0.45), 0 4px 12px rgba(0, 0, 0, 0.25);
+        }
+        .wayuu-audio-btn.narrator-dimmed {
+            opacity: 0.28;
+        }
+        @keyframes audio-pulse {
+            0% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.7), 0 2px 6px rgba(0, 0, 0, 0.2); }
+            70% { box-shadow: 0 0 0 8px rgba(255, 255, 255, 0), 0 2px 6px rgba(0, 0, 0, 0.2); }
+            100% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0), 0 2px 6px rgba(0, 0, 0, 0.2); }
+        }
     </style>
 </head>
 <body class="flex h-screen overflow-hidden bg-brand-bg text-brand-text">
@@ -101,14 +144,14 @@
             <div class="flex items-start gap-3">
                 <i class="fa-solid fa-people-group text-2xl mt-1 text-brand-accent drop-shadow"></i>
                 <div>
-                    <h1 class="font-extrabold text-sm leading-tight tracking-wide text-white">OFERTA Y<br>OPORTUNIDADES</h1>
-                    <p class="text-xs text-white/80 mt-1 font-medium">La Guajira</p>
+                    <h1 class="font-extrabold text-sm leading-tight tracking-wide text-white" data-audio-id="sidebar-titulo-ppal" data-audio-text="OFERTA Y OPORTUNIDADES">OFERTA Y<br>OPORTUNIDADES</h1>
+                    <p class="text-xs text-white/80 mt-1 font-medium" data-audio-id="sidebar-subtitulo" data-audio-text="La Guajira">La Guajira</p>
                 </div>
             </div>
         </div>
 
         <div class="px-4 py-3 mx-4 my-2 bg-black/20 backdrop-blur-sm rounded-xl border border-white/10 relative z-10">
-            <p class="text-[11px] text-white/90 leading-relaxed font-light">Este tablero consolida oportunidades, proyectos y formación para las comunidades de La Guajira.</p>
+            <p class="text-[11px] text-white/90 leading-relaxed font-light" data-audio-id="sidebar-descripcion" data-audio-text="Este tablero consolida oportunidades, proyectos y formación para las comunidades de La Guajira.">Este tablero consolida oportunidades, proyectos y formación para las comunidades de La Guajira.</p>
         </div>
 
         <!-- Navegación -->
@@ -116,31 +159,52 @@
             <ul class="space-y-1.5">
                 <li>
                     <a href="#" id="nav-inicio" onclick="toggleFavoritesFilter(false)" aria-label="Ir a inicio" class="flex items-center gap-3 px-4 py-3 bg-brand-card rounded-lg text-sm font-bold border border-white/20 text-brand-primary cursor-pointer transition-colors shadow-sm">
-                        <i class="fa-solid fa-house w-5 text-center text-brand-primary"></i> <span>Inicio</span>
+                        <i class="fa-solid fa-house w-5 text-center text-brand-primary"></i>
+                        <span data-audio-id="sidebar-nav-inicio" data-audio-text="Inicio">Inicio</span>
                     </a>
                 </li>
                 <li>
                     <a href="#" id="nav-intereses" onclick="toggleFavoritesFilter(true)" aria-label="Ver mis intereses" class="flex items-center justify-between px-4 py-3 hover:bg-black/20 rounded-lg text-sm text-white/80 hover:text-white transition-colors cursor-pointer group font-medium">
                         <div class="flex items-center gap-3">
-                            <i class="fa-solid fa-heart text-center w-5 text-white/50 group-hover:text-brand-accent transition-colors"></i> <span>Mis intereses</span>
+                            <i class="fa-solid fa-heart text-center w-5 text-white/50 group-hover:text-brand-accent transition-colors"></i>
+                            <span data-audio-id="sidebar-nav-intereses" data-audio-text="Mis intereses">Mis intereses</span>
                         </div>
                         <span id="counter-intereses" class="bg-black/30 text-white text-[10px] font-bold py-1 px-2.5 rounded-full border border-white/5">0</span>
                     </a>
                 </li>
                 
-                <li class="pt-6 pb-2">
-                    <div class="px-4 text-[10px] font-extrabold text-white/50 uppercase tracking-wider mb-2">Contacto Institucional</div>
+                <li class="pt-5 pb-1">
+                    <div class="px-4 text-[10px] font-extrabold text-white/50 uppercase tracking-wider mb-1" data-audio-id="sidebar-tit-herramientas" data-audio-text="Contacto Institucional">Contacto Institucional</div>
                 </li>
 
+                <!-- Sección ¿Dudas? -->
                 <li class="px-4 py-3 bg-black/10 backdrop-blur-sm rounded-lg border border-white/5 mt-2">
                     <div class="flex items-center gap-3 text-sm text-white/90 font-medium">
-                        <i class="fa-solid fa-envelope text-center w-5 text-brand-accent"></i> 
-                        <span>¿Dudas?</span>
+                        <i class="fa-solid fa-envelope text-center w-5 text-brand-accent"></i>
+                        <span data-audio-id="sidebar-tit-dudas" data-audio-text="¿Dudas?">¿Dudas?</span>
                     </div>
                     <div class="mt-2 pl-8 text-[10.5px] text-white/70 leading-tight font-light">
-                        <span>Escríbenos si necesitas ayuda:</span><br>
+                        <span data-audio-id="sidebar-txt-contacto" data-audio-text="Escríbenos si necesitas ayuda:">Escríbenos si necesitas ayuda:</span><br>
                         <span class="text-white font-medium select-all block mt-1">gerencia.guajira@minenergia.gov.co</span>
                     </div>
+                </li>
+
+                <!-- Créditos de Voces en Wayuunaiki (debajo de ¿Dudas?) -->
+                <li id="sidebar-audio-credits-box" class="hidden px-4 py-3 bg-black/15 backdrop-blur-sm rounded-lg border border-white/10 mt-2">
+                    <div class="flex items-center justify-between gap-2 mb-2">
+                        <div class="flex items-center gap-2 text-xs text-white/95 font-bold">
+                            <i class="fa-solid fa-volume-high text-brand-accent text-xs"></i>
+                            <span>Voces en Wayuunaiki</span>
+                        </div>
+                    </div>
+                    <p class="text-[10px] text-white/65 leading-snug mb-2.5 font-light">Créditos de traducción y audio. Haz clic en un nombre para resaltar sus títulos:</p>
+                    <div id="sidebar-audio-credits-list" class="flex flex-col gap-1.5"></div>
+                </li>
+
+                <!-- Aviso discreto si la matriz no logra sincronizar -->
+                <li id="sidebar-audio-error" class="hidden px-4 py-2.5 bg-amber-500/15 rounded-lg border border-amber-400/30 mt-2 text-[10px] text-amber-100 leading-snug">
+                    <i class="fa-solid fa-circle-info mr-1 text-brand-accent"></i>
+                    <span>Audios sin sincronizar. Verifica que la hoja de Google Sheets esté compartida como pública.</span>
                 </li>
             </ul>
         </nav>
@@ -170,9 +234,11 @@
                     <div class="flex">
                         <div class="flex-shrink-0"><i class="fa-solid fa-circle-exclamation text-red-500"></i></div>
                         <div class="ml-3">
-                            <h3 class="text-sm font-medium text-red-800">Error de conexión</h3>
-                            <p id="error-message" class="text-sm text-red-700 mt-1">No se pudo conectar con la base de datos.</p>
-                            <button onclick="location.reload()" class="mt-2 text-xs bg-red-100 hover:bg-red-200 text-red-800 font-bold py-1 px-3 rounded transition-colors">Reintentar</button>
+                            <h3 class="text-sm font-medium text-red-800" data-audio-id="msg-error-tit" data-audio-text="Error de conexión">Error de conexión</h3>
+                            <p id="error-message" class="text-sm text-red-700 mt-1" data-audio-id="msg-error-desc" data-audio-text="No se pudo conectar con la base de datos.">No se pudo conectar con la base de datos.</p>
+                            <button onclick="location.reload()" class="mt-2 text-xs bg-red-100 hover:bg-red-200 text-red-800 font-bold py-1 px-3 rounded transition-colors">
+                                <span data-audio-id="msg-error-btn" data-audio-text="Reintentar">Reintentar</span>
+                            </button>
                         </div>
                     </div>
                 </div>
@@ -198,8 +264,10 @@
                         <div class="xl:col-span-7 flex flex-col gap-5">
                             
                             <div>
-                                <div class="text-brand-text/60 text-xs mb-1 font-medium tracking-wide"><span>Bienvenido 👋</span></div>
-                                <h2 class="text-3xl font-extrabold text-brand-primary leading-tight tracking-tight">
+                                <div class="text-brand-text/60 text-xs mb-1 font-medium tracking-wide">
+                                    <span data-audio-id="main-saludo" data-audio-text="Bienvenido 👋">Bienvenido 👋</span>
+                                </div>
+                                <h2 class="text-3xl font-extrabold text-brand-primary leading-tight tracking-tight" data-audio-id="main-titulo-ofertas" data-audio-text="Encuentra oportunidades para tu comunidad">
                                     Encuentra oportunidades<br><span class="text-brand-accent">para tu comunidad</span>
                                 </h2>
                             </div>
@@ -208,7 +276,7 @@
                             <div id="stats-row" class="flex flex-wrap gap-3 mt-1">
                                 <div class="bg-brand-card border border-brand-primary/10 rounded-2xl flex-1 min-w-[100px] shadow-sm flex flex-col overflow-hidden transition-shadow hover:shadow-md hover:border-brand-primary">
                                     <div class="p-3 text-center flex-1">
-                                        <div class="text-[10px] uppercase tracking-widest text-brand-text/50 font-extrabold mb-1">Disponibles</div>
+                                        <div class="text-[10px] uppercase tracking-widest text-brand-text/50 font-extrabold mb-1" data-audio-id="kpi-tit-disponibles" data-audio-text="Disponibles">Disponibles</div>
                                         <div id="stat-disponibles" class="text-3xl font-extrabold text-brand-primary">0</div>
                                     </div>
                                     <button onclick="setStatusFilter('disponibles')" id="stat-btn-disponibles" class="bg-brand-bg py-2 text-[10px] font-bold text-brand-text/60 border-t border-brand-primary/5 hover:bg-brand-light hover:text-brand-primary transition-colors">
@@ -218,7 +286,7 @@
                                 
                                 <div class="bg-brand-card border border-brand-primary/10 rounded-2xl flex-1 min-w-[100px] shadow-sm flex flex-col overflow-hidden transition-shadow hover:shadow-md hover:border-brand-accent">
                                     <div class="p-3 text-center flex-1">
-                                        <div class="text-[10px] uppercase tracking-widest text-brand-text/50 font-extrabold mb-1">Cerradas</div>
+                                        <div class="text-[10px] uppercase tracking-widest text-brand-text/50 font-extrabold mb-1" data-audio-id="kpi-tit-cerradas" data-audio-text="Cerradas">Cerradas</div>
                                         <div id="stat-cerradas" class="text-3xl font-extrabold text-brand-accent">0</div>
                                     </div>
                                     <button onclick="setStatusFilter('cerradas')" id="stat-btn-cerradas" class="bg-brand-bg py-2 text-[10px] font-bold text-brand-text/60 border-t border-brand-primary/5 hover:bg-brand-accentLight hover:text-brand-accent transition-colors">
@@ -228,7 +296,7 @@
 
                                 <div class="bg-brand-card border border-brand-primary/10 rounded-2xl flex-1 min-w-[100px] shadow-sm flex flex-col overflow-hidden transition-shadow hover:shadow-md hover:border-brand-text">
                                     <div class="p-3 text-center flex-1">
-                                        <div class="text-[10px] uppercase tracking-widest text-brand-text/50 font-extrabold mb-1">Total</div>
+                                        <div class="text-[10px] uppercase tracking-widest text-brand-text/50 font-extrabold mb-1" data-audio-id="kpi-tit-total" data-audio-text="Total">Total</div>
                                         <div id="stat-total" class="text-3xl font-extrabold text-brand-text">0</div>
                                     </div>
                                     <button onclick="setStatusFilter('all')" id="stat-btn-all" class="bg-brand-text text-white py-2 text-[10px] font-bold transition-colors">
@@ -239,7 +307,7 @@
 
                             <!-- Categorías -->
                             <div>
-                                <h3 class="text-[10px] uppercase tracking-widest font-extrabold text-brand-text/50 mb-2">Categorías</h3>
+                                <h3 class="text-[10px] uppercase tracking-widest font-extrabold text-brand-text/50 mb-2" data-audio-id="cat-titulo" data-audio-text="Categorías">Categorías</h3>
                                 <div class="flex gap-2.5 overflow-x-auto pb-2 no-scrollbar" id="category-chips"></div>
                             </div>
 
@@ -251,7 +319,7 @@
                                     <div class="flex-1 relative">
                                         <label class="flex items-center gap-1.5 text-[10px] uppercase tracking-widest font-extrabold text-brand-text/60 mb-2">
                                             <div class="w-5 h-5 rounded bg-brand-light text-brand-primary flex items-center justify-center shrink-0"><i class="fa-solid fa-layer-group text-[10px]"></i></div>
-                                            <span>¿Qué quieres aprender?</span>
+                                            <span data-audio-id="filtro-lbl-sector" data-audio-text="¿Qué quieres aprender?">¿Qué quieres aprender?</span>
                                         </label>
                                         <select id="filter-sector" class="w-full bg-brand-bg border border-brand-primary/10 text-brand-text font-medium text-sm py-2 px-3 rounded-lg focus:outline-none focus:border-brand-primary cursor-pointer appearance-none"></select>
                                         <i class="fa-solid fa-chevron-down absolute right-3 bottom-3.5 text-brand-text/40 text-[10px] pointer-events-none"></i>
@@ -260,7 +328,7 @@
                                     <div class="flex-1 relative">
                                         <label class="flex items-center gap-1.5 text-[10px] uppercase tracking-widest font-extrabold text-brand-text/60 mb-2">
                                             <div class="w-5 h-5 rounded bg-brand-light text-brand-primary flex items-center justify-center shrink-0"><i class="fa-solid fa-location-dot text-[10px]"></i></div>
-                                            <span>¿Dónde estás?</span>
+                                            <span data-audio-id="filtro-lbl-municipio" data-audio-text="¿Dónde estás?">¿Dónde estás?</span>
                                         </label>
                                         <select id="filter-municipio" class="w-full bg-brand-bg border border-brand-primary/10 text-brand-text font-medium text-sm py-2 px-3 rounded-lg focus:outline-none focus:border-brand-primary cursor-pointer appearance-none"></select>
                                         <i class="fa-solid fa-chevron-down absolute right-3 bottom-3.5 text-brand-text/40 text-[10px] pointer-events-none"></i>
@@ -269,7 +337,7 @@
                                     <div class="flex-1 relative">
                                         <label class="flex items-center gap-1.5 text-[10px] uppercase tracking-widest font-extrabold text-brand-text/60 mb-2">
                                             <div class="w-5 h-5 rounded bg-brand-light text-brand-primary flex items-center justify-center shrink-0"><i class="fa-solid fa-user-group text-[10px]"></i></div>
-                                            <span>¿Para quién buscas?</span>
+                                            <span data-audio-id="filtro-lbl-poblacion" data-audio-text="¿Para quién buscas?">¿Para quién buscas?</span>
                                         </label>
                                         <select id="filter-poblacional" class="w-full bg-brand-bg border border-brand-primary/10 text-brand-text font-medium text-sm py-2 px-3 rounded-lg focus:outline-none focus:border-brand-primary cursor-pointer appearance-none"></select>
                                         <i class="fa-solid fa-chevron-down absolute right-3 bottom-3.5 text-brand-text/40 text-[10px] pointer-events-none"></i>
@@ -277,7 +345,8 @@
                                 </div>
                                 <div class="flex justify-end mt-4 pt-3 border-t border-brand-primary/5">
                                     <button id="btn-clear-filters" class="text-brand-text/60 text-xs font-bold hover:text-brand-primary flex items-center gap-2 px-3 py-1.5 rounded-md hover:bg-brand-light transition-colors">
-                                        <i class="fa-solid fa-eraser"></i> <span>Borrar filtros</span>
+                                        <i class="fa-solid fa-eraser"></i>
+                                        <span data-audio-id="filtro-btn-borrar" data-audio-text="Borrar filtros">Borrar filtros</span>
                                     </button>
                                 </div>
                             </div>
@@ -289,13 +358,16 @@
                                 <div class="p-3.5 border-b border-brand-primary/5 flex justify-between items-center bg-brand-card z-10 relative">
                                     <h3 class="font-extrabold text-sm text-brand-primary flex items-center gap-2">
                                         <div class="w-6 h-6 rounded-full bg-brand-light text-brand-primary flex items-center justify-center shrink-0"><i class="fa-solid fa-map text-[10px]"></i></div>
-                                        <span>Cobertura en La Guajira</span>
+                                        <span data-audio-id="mapa-titulo" data-audio-text="Cobertura en La Guajira">Cobertura en La Guajira</span>
                                     </h3>
                                 </div>
                                 <div id="guajira-map" class="flex-1 w-full bg-[#f8f9fa] z-0"></div>
                                 
                                 <div id="unmapped-zones" class="hidden bg-brand-accentLight border-t border-brand-accent/20 p-3 max-h-24 overflow-y-auto custom-scroll">
-                                    <span class="text-[9px] font-bold text-brand-accent block mb-2 uppercase tracking-widest flex items-center gap-1.5"><i class="fa-solid fa-triangle-exclamation"></i> Otras zonas reportadas:</span>
+                                    <span class="text-[9px] font-bold text-brand-accent block mb-2 uppercase tracking-widest flex items-center gap-1.5">
+                                        <i class="fa-solid fa-triangle-exclamation"></i>
+                                        <span data-audio-id="mapa-lbl-otras-zonas" data-audio-text="Otras zonas reportadas:">Otras zonas reportadas:</span>
+                                    </span>
                                     <div id="unmapped-list" class="flex flex-wrap gap-1.5"></div>
                                 </div>
                             </div>
@@ -306,7 +378,8 @@
                     <div class="pb-8">
                         <div class="flex flex-wrap items-center justify-between mb-6 pb-2 border-b border-brand-primary/10">
                             <h3 class="text-lg md:text-xl font-extrabold text-brand-primary flex items-center gap-2">
-                                <i class="fa-solid fa-layer-group text-brand-accent"></i> <span>Oportunidades destacadas</span>
+                                <i class="fa-solid fa-layer-group text-brand-accent"></i>
+                                <span data-audio-id="resultados-titulo" data-audio-text="Oportunidades destacadas">Oportunidades destacadas</span>
                             </h3>
                             <span id="results-count" class="text-sm font-bold text-brand-primary bg-brand-light px-4 py-1.5 rounded-xl border border-brand-primary/20 shadow-sm">0 resultados</span>
                         </div>
@@ -317,10 +390,11 @@
                             <div class="w-16 h-16 md:w-20 md:h-20 bg-brand-accentLight rounded-full flex items-center justify-center mb-4 mx-auto">
                                 <i class="fa-solid fa-box-open text-2xl md:text-3xl text-brand-accent"></i>
                             </div>
-                            <h3 class="text-lg md:text-xl font-extrabold text-brand-primary mb-2">Sin coincidencias</h3>
-                            <p class="text-brand-text/60 max-w-md mx-auto text-xs md:text-sm font-medium mb-6">No hay ofertas que crucen con esta combinación de filtros.</p>
+                            <h3 class="text-lg md:text-xl font-extrabold text-brand-primary mb-2" data-audio-id="vacio-titulo" data-audio-text="Sin coincidencias">Sin coincidencias</h3>
+                            <p class="text-brand-text/60 max-w-md mx-auto text-xs md:text-sm font-medium mb-6" data-audio-id="vacio-desc" data-audio-text="No hay ofertas que crucen con esta combinación de filtros.">No hay ofertas que crucen con esta combinación de filtros.</p>
                             <button onclick="document.getElementById('btn-clear-filters').click()" class="bg-brand-primary text-white font-bold px-6 py-2.5 rounded-xl shadow-md hover:opacity-90 transition-colors inline-flex items-center gap-2">
-                                <i class="fa-solid fa-rotate-left"></i> Limpiar todos los filtros
+                                <i class="fa-solid fa-rotate-left"></i>
+                                <span data-audio-id="vacio-btn-limpiar" data-audio-text="Limpiar todos los filtros">Limpiar todos los filtros</span>
                             </button>
                         </div>
                     </div>
@@ -339,7 +413,7 @@
                     <div class="flex gap-4 md:gap-6 items-start w-full pr-12">
                         <div id="drawer-icon" class="w-12 h-12 md:w-16 md:h-16 rounded-2xl border border-brand-primary/10 flex items-center justify-center text-2xl md:text-3xl shadow-sm shrink-0 hidden sm:flex"></div>
                         <div class="min-w-0 flex-1">
-                            <span class="text-[10px] md:text-xs font-extrabold text-brand-primary uppercase tracking-widest mb-2 block">Información General</span>
+                            <span class="text-[10px] md:text-xs font-extrabold text-brand-primary uppercase tracking-widest mb-2 block" data-audio-id="drawer-tit-general" data-audio-text="Información General">Información General</span>
                             <h2 id="drawer-title" class="font-extrabold text-2xl md:text-3xl text-brand-primary leading-tight break-words"></h2>
                         </div>
                     </div>
@@ -360,7 +434,7 @@
                         <div class="mt-8 border border-brand-primary/10 rounded-2xl overflow-hidden shadow-sm">
                             <div class="bg-brand-bg px-4 py-3 border-b border-brand-primary/10 flex items-center gap-2">
                                 <i class="fa-solid fa-map-location-dot text-brand-primary"></i>
-                                <span class="text-xs font-extrabold text-brand-primary uppercase tracking-widest">Municipios de Intervención</span>
+                                <span class="text-xs font-extrabold text-brand-primary uppercase tracking-widest" data-audio-id="drawer-tit-mapa" data-audio-text="Municipios de Intervención">Municipios de Intervención</span>
                             </div>
                             <!-- Mapa interno asegurado de 300px -->
                             <div id="drawer-map" class="w-full h-[300px] bg-[#f8f9fa] z-0"></div>
@@ -372,7 +446,8 @@
                 <!-- STICKY FOOTER DEL CAJÓN -->
                 <div class="p-5 md:p-6 border-t border-brand-primary/10 bg-brand-bg shrink-0 flex flex-col sm:flex-row items-center justify-between gap-4 sticky bottom-0 z-10 shadow-[0_-10px_20px_-10px_rgba(0,0,0,0.05)]">
                     <p class="text-[10px] md:text-xs font-bold text-brand-text/60 uppercase tracking-widest flex items-center gap-2">
-                        <i class="fa-solid fa-circle-info text-brand-accent"></i> Revisa todos los detalles antes de aplicar.
+                        <i class="fa-solid fa-circle-info text-brand-accent"></i>
+                        <span data-audio-id="drawer-txt-revisa" data-audio-text="Revisa todos los detalles antes de aplicar.">Revisa todos los detalles antes de aplicar.</span>
                     </p>
                     <a href="#" id="drawer-apply-btn" target="_blank" class="w-full sm:w-auto min-w-[250px] flex justify-center items-center gap-2 py-3.5 px-6 font-bold rounded-xl shadow-lg transition-all text-sm text-center">
                         <!-- Inyectado por JS -->
@@ -384,9 +459,69 @@
         </div>
     </div>
 
+    <!-- Barra Flotante del Reproductor de Audio Nativo en Wayuunaiki -->
+    <div id="wayuu-audio-player-bar" class="fixed bottom-4 right-4 z-[90] hidden w-[calc(100%-2rem)] max-w-sm bg-brand-card border border-brand-primary/15 rounded-2xl shadow-2xl overflow-hidden">
+        <div id="player-accent-strip" class="h-1.5 w-full bg-brand-accent"></div>
+        <div class="p-3.5 flex flex-col gap-2.5">
+            <div class="flex items-start justify-between gap-3">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <div id="player-icon-badge" class="w-9 h-9 rounded-xl text-white flex items-center justify-center shrink-0 shadow-sm bg-brand-primary">
+                        <i class="fa-solid fa-volume-high text-sm"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <div id="player-title" class="text-xs font-extrabold text-brand-primary truncate">Audio en Wayuunaiki</div>
+                        <div class="flex flex-wrap items-center gap-1.5 mt-0.5">
+                            <span id="player-narrator-pill" class="hidden text-[10px] font-bold px-2 py-0.5 rounded-full"></span>
+                            <span id="player-status-text" class="text-[10px] font-medium text-brand-text/60">Cargando audio...</span>
+                        </div>
+                    </div>
+                </div>
+                <button onclick="stopWayuuAudio()" aria-label="Cerrar reproductor" class="text-brand-text/40 hover:text-red-500 w-7 h-7 rounded-full flex items-center justify-center hover:bg-brand-bg transition-colors shrink-0">
+                    <i class="fa-solid fa-xmark text-sm"></i>
+                </button>
+            </div>
+            <audio id="wayuu-native-audio" controls class="w-full h-9 hidden"></audio>
+            <div id="player-drive-fallback" class="hidden rounded-xl overflow-hidden border border-brand-primary/10 bg-brand-bg"></div>
+            <div id="player-error-notice" class="hidden text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-2.5 leading-snug"></div>
+        </div>
+    </div>
+
     <!-- Scripts -->
     <script>
         const CSV_URL = 'https://docs.google.com/spreadsheets/d/1bsVM5OT81A0_dxGqBKj-kZWppYSk1IALlpVhjIyKwbY/export?format=csv';
+
+        // Enlaces en vivo de la matriz de audios en Wayuunaiki (pestaña gid=195840588)
+        // Se prioriza el CSV publicado porque conserva intactas las filas vacías y la numeración real de Excel
+        const AUDIO_SHEET_CSV_CANDIDATES = [
+            'https://docs.google.com/spreadsheets/d/e/2PACX-1vQD6hhLfN23oRP53Dk3YdhcNKvu_JxLgF9D3kVsTatPm5U5WyKBoYxJMeovcqobwg/pub?gid=195840588&single=true&output=csv',
+            'https://docs.google.com/spreadsheets/d/1mpQMdDiyAuqXLda3bNWi3RMGHqHFmPDz/export?format=csv&gid=195840588',
+            'https://docs.google.com/spreadsheets/d/e/2PACX-1vQD6hhLfN23oRP53Dk3YdhcNKvu_JxLgF9D3kVsTatPm5U5WyKBoYxJMeovcqobwg/pub?output=csv'
+        ];
+        const AUDIO_SHEET_XLSX_URLS = [
+            'https://docs.google.com/spreadsheets/d/e/2PACX-1vQD6hhLfN23oRP53Dk3YdhcNKvu_JxLgF9D3kVsTatPm5U5WyKBoYxJMeovcqobwg/pub?output=xlsx',
+            'https://docs.google.com/spreadsheets/d/1mpQMdDiyAuqXLda3bNWi3RMGHqHFmPDz/export?format=xlsx'
+        ];
+        const AUDIO_SHEET_PUBHTML_CANDIDATES = [
+            'https://docs.google.com/spreadsheets/d/e/2PACX-1vQD6hhLfN23oRP53Dk3YdhcNKvu_JxLgF9D3kVsTatPm5U5WyKBoYxJMeovcqobwg/pubhtml?gid=195840588&single=true',
+            'https://docs.google.com/spreadsheets/d/e/2PACX-1vQD6hhLfN23oRP53Dk3YdhcNKvu_JxLgF9D3kVsTatPm5U5WyKBoYxJMeovcqobwg/pubhtml'
+        ];
+
+        // Repositorio de GitHub donde están alojados los audios numerados por fila (Audios/2.ogg, Audios/3.ogg...)
+        const GITHUB_AUDIOS_API_URL = 'https://api.github.com/repos/jesusvillamizarroman-gif/tablero-gerencial/contents/Audios';
+        const GITHUB_AUDIOS_RAW_BASE = 'https://raw.githubusercontent.com/jesusvillamizarroman-gif/tablero-gerencial/main/Audios';
+        const GITHUB_AUDIOS_CDN_BASE = 'https://cdn.jsdelivr.net/gh/jesusvillamizarroman-gif/tablero-gerencial@main/Audios';
+
+        // Paleta de colores distinguibles para cada persona de los créditos
+        const NARRATOR_COLORS = [
+            { hex: '#D89B2B', bgLight: '#FEF3C7', textDark: '#92400E', borderLight: '#FCD34D' },
+            { hex: '#0F766E', bgLight: '#CCFBF1', textDark: '#115E59', borderLight: '#5EEAD4' },
+            { hex: '#C2410C', bgLight: '#FFEDD5', textDark: '#9A3412', borderLight: '#FDBA74' },
+            { hex: '#7C3AED', bgLight: '#EDE9FE', textDark: '#5B21B6', borderLight: '#C4B5FD' },
+            { hex: '#BE185D', bgLight: '#FCE7F3', textDark: '#9D174D', borderLight: '#F9A8D4' },
+            { hex: '#1D4ED8', bgLight: '#DBEAFE', textDark: '#1E40AF', borderLight: '#93C5FD' },
+            { hex: '#15803D', bgLight: '#DCFCE7', textDark: '#166534', borderLight: '#86EFAC' },
+            { hex: '#B91C1C', bgLight: '#FEE2E2', textDark: '#991B1B', borderLight: '#FCA5A5' }
+        ];
 
         let rawData = [];
         let filteredData = [];
@@ -400,7 +535,20 @@
         let showFavoritesOnly = false;
         
         let globalStatus = 'all'; 
-        let globalChip = ''; 
+        let globalChip = '';
+
+        // Estado del sistema de audios en Wayuunaiki
+        let audioById = {};
+        let audioByText = {};
+        let narratorRegistry = {};
+        let narratorOrder = [];
+        let githubAudioFilesByRow = {};
+        let githubIndexLoaded = false;
+        let githubIndexPromise = null;
+        let audioBlobCache = {};
+        let activeAudioKey = null;
+        let activeAudioBtnEl = null;
+        let highlightedNarrator = null;
 
         // Mapeo de columnas dinámicas (incluyendo fechas en colH y colI)
         const colKeys = { 
@@ -452,6 +600,800 @@
         }
 
         /**
+         * Escapa caracteres especiales para inyección segura en HTML.
+         */
+        function escapeHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        /**
+         * Normaliza textos e identificadores para comparaciones exactas sin acentos ni signos.
+         */
+        function normKeyStr(str) {
+            return String(str || '')
+                .toLowerCase()
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .replace(/[¿?¡!.:,()👋]/g, '')
+                .replace(/\s+/g, ' ')
+                .trim();
+        }
+
+        /**
+         * Limpia redirecciones de Google URL cuando los enlaces vienen de pubhtml.
+         */
+        function unwrapGoogleRedirectUrl(url) {
+            if (!url) return '';
+            const str = String(url).trim();
+            try {
+                if (str.includes('google.com/url?')) {
+                    const parsed = new URL(str);
+                    return parsed.searchParams.get('q') || parsed.searchParams.get('url') || str;
+                }
+            } catch (e) {}
+            return str;
+        }
+
+        /**
+         * Extrae el ID de archivo de un enlace de Google Drive si existe.
+         */
+        function extractGoogleDriveId(url) {
+            if (!url) return null;
+            const s = String(url).trim();
+            const patterns = [
+                /\/file\/d\/([a-zA-Z0-9_-]{15,})/,
+                /[?&]id=([a-zA-Z0-9_-]{15,})/,
+                /\/d\/([a-zA-Z0-9_-]{15,})/
+            ];
+            for (const regex of patterns) {
+                const m = s.match(regex);
+                if (m && m[1]) return m[1];
+            }
+            return null;
+        }
+
+        /**
+         * Registra a cada persona de los créditos con un color único.
+         */
+        function registerNarrator(rawName) {
+            const cleaned = capitalizeFormat(String(rawName || '').trim()) || 'Equipo Wayuunaiki';
+            const key = normKeyStr(cleaned);
+            if (!narratorRegistry[key]) {
+                const color = NARRATOR_COLORS[narratorOrder.length % NARRATOR_COLORS.length];
+                narratorRegistry[key] = {
+                    key,
+                    name: cleaned,
+                    color,
+                    count: 0
+                };
+                narratorOrder.push(key);
+            }
+            narratorRegistry[key].count += 1;
+            return narratorRegistry[key];
+        }
+
+        /**
+         * Busca la entrada de audio asociada por ID de código o por texto original.
+         */
+        function getAudioEntry(audioId, fallbackText) {
+            if (audioId) {
+                const direct = audioById[String(audioId).trim()] || audioById[normKeyStr(audioId)];
+                if (direct) return direct;
+            }
+            if (fallbackText) {
+                const byText = audioByText[normKeyStr(fallbackText)];
+                if (byText) return byText;
+            }
+            return null;
+        }
+
+        /**
+         * Genera el HTML del ícono de sonido coloreado según la persona que grabó el audio.
+         */
+        function createAudioIconHTML(entry) {
+            if (!entry) return '';
+            const safeKey = escapeHtml(entry.id);
+            const safeNarratorKey = escapeHtml(entry.narratorKey);
+            const tooltip = escapeHtml(`Escuchar en Wayuunaiki · Voz: ${entry.narrator}`);
+            const highlightClass = highlightedNarrator
+                ? (highlightedNarrator === entry.narratorKey ? 'narrator-highlight' : 'narrator-dimmed')
+                : '';
+
+            return `<span role="button" tabindex="0"
+                class="wayuu-audio-btn ${highlightClass}"
+                data-wayuu-key="${safeKey}"
+                data-narrator-key="${safeNarratorKey}"
+                style="background-color: ${entry.color.hex};"
+                title="${tooltip}"
+                aria-label="${tooltip}"
+                onclick="playWayuuAudio(event, '${safeKey}')"
+                onkeydown="if(event.key==='Enter'||event.key===' '){playWayuuAudio(event, '${safeKey}');}"
+            ><i class="fa-solid fa-volume-high"></i></span>`;
+        }
+
+        /**
+         * Inyecta automáticamente los botones de audio en todos los títulos estáticos del DOM.
+         */
+        function injectStaticAudioIcons() {
+            document.querySelectorAll('.wayuu-audio-btn[data-static-injected="true"]').forEach(el => el.remove());
+
+            document.querySelectorAll('[data-audio-id]').forEach(el => {
+                const audioId = el.getAttribute('data-audio-id');
+                const audioText = el.getAttribute('data-audio-text') || el.textContent;
+                const entry = getAudioEntry(audioId, audioText);
+                if (!entry) return;
+
+                const wrapper = document.createElement('span');
+                wrapper.innerHTML = createAudioIconHTML(entry);
+                const btn = wrapper.firstElementChild;
+                if (btn) {
+                    btn.setAttribute('data-static-injected', 'true');
+                    el.appendChild(btn);
+                }
+            });
+        }
+
+        /**
+         * Renderiza los créditos de las voces debajo de la sección ¿Dudas? sin contador numérico.
+         */
+        function renderAudioCredits() {
+            const box = document.getElementById('sidebar-audio-credits-box');
+            const list = document.getElementById('sidebar-audio-credits-list');
+            if (!box || !list) return;
+
+            if (narratorOrder.length === 0) {
+                box.classList.add('hidden');
+                return;
+            }
+
+            box.classList.remove('hidden');
+            list.innerHTML = narratorOrder.map((key) => {
+                const n = narratorRegistry[key];
+                const isSelected = highlightedNarrator === key;
+                return `
+                    <button type="button"
+                        onclick="toggleNarratorHighlight('${escapeHtml(key)}')"
+                        class="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-left transition-all border ${isSelected ? 'ring-2 ring-white/70 scale-[1.01]' : 'hover:bg-white/10'}"
+                        style="background-color: ${isSelected ? n.color.hex : 'rgba(0,0,0,0.22)'}; border-color: ${n.color.hex}88;"
+                        title="Haz clic para resaltar los títulos grabados por ${escapeHtml(n.name)}"
+                    >
+                        <span class="w-5 h-5 rounded-full flex items-center justify-center text-[9px] text-white shrink-0 shadow-sm border border-white/60" style="background-color: ${n.color.hex};">
+                            <i class="fa-solid fa-volume-high"></i>
+                        </span>
+                        <span class="text-[11px] font-bold truncate" style="color: ${isSelected ? '#ffffff' : n.color.borderLight};">${escapeHtml(n.name)}</span>
+                    </button>`;
+            }).join('');
+        }
+
+        /**
+         * Resalta en todo el tablero los íconos de audio grabados por una persona específica.
+         */
+        window.toggleNarratorHighlight = function(narratorKey) {
+            highlightedNarrator = (highlightedNarrator === narratorKey) ? null : narratorKey;
+            document.querySelectorAll('.wayuu-audio-btn').forEach((btn) => {
+                const btnNarrator = btn.getAttribute('data-narrator-key');
+                btn.classList.remove('narrator-highlight', 'narrator-dimmed');
+                if (highlightedNarrator) {
+                    if (btnNarrator === highlightedNarrator) btn.classList.add('narrator-highlight');
+                    else btn.classList.add('narrator-dimmed');
+                }
+            });
+            renderAudioCredits();
+        };
+
+        /**
+         * Consulta el listado real de archivos en la carpeta Audios/ de GitHub
+         * para detectar cualquier extensión (.ogg, .mp3, .m4a, .wav, .OGG, etc.)
+         * y obtener la URL exacta más reciente sin depender de la caché del CDN.
+         */
+        async function loadGitHubAudioIndex() {
+            try {
+                const res = await fetch(GITHUB_AUDIOS_API_URL, {
+                    headers: { 'Accept': 'application/vnd.github.v3+json' },
+                    cache: 'no-store'
+                });
+                if (!res.ok) return;
+                const items = await res.json();
+                if (!Array.isArray(items)) return;
+
+                const mapByRow = {};
+                items.forEach((item) => {
+                    if (!item || item.type !== 'file' || !item.name) return;
+                    // Extrae el número principal del nombre del archivo (ej. "2.ogg", "02.ogg", "14.mp3")
+                    const numMatch = item.name.match(/(\d+)/);
+                    if (!numMatch) return;
+                    const rowNum = parseInt(numMatch[1], 10);
+                    if (!Number.isFinite(rowNum)) return;
+
+                    const extMatch = item.name.match(/\.([a-zA-Z0-9]+)$/);
+                    const ext = extMatch ? extMatch[1].toLowerCase() : '';
+                    if (!mapByRow[rowNum]) mapByRow[rowNum] = [];
+                    mapByRow[rowNum].push({
+                        name: item.name,
+                        downloadUrl: item.download_url || `${GITHUB_AUDIOS_RAW_BASE}/${encodeURIComponent(item.name)}`,
+                        ext: ext
+                    });
+                });
+
+                githubAudioFilesByRow = mapByRow;
+                githubIndexLoaded = true;
+                console.info(`Índice de GitHub cargado: ${Object.keys(mapByRow).length} filas con audio disponible.`);
+            } catch (e) {
+                console.warn('No se pudo consultar el índice de GitHub (se usará búsqueda directa por extensión):', e.message);
+            }
+        }
+
+        /**
+         * Detecta el tipo MIME real del audio leyendo sus bytes iniciales (magic bytes)
+         * para evitar el bloqueo de raw.githubusercontent.com (application/octet-stream + nosniff).
+         */
+        function detectAudioMimeType(arrayBuffer, urlOrName = '') {
+            try {
+                const bytes = new Uint8Array(arrayBuffer.slice(0, 12));
+                if (bytes.length >= 4) {
+                    if (bytes[0] === 0x4F && bytes[1] === 0x67 && bytes[2] === 0x67 && bytes[3] === 0x53) return 'audio/ogg';
+                    if (bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46) return 'audio/wav';
+                    if (bytes[0] === 0x66 && bytes[1] === 0x4C && bytes[2] === 0x61 && bytes[3] === 0x43) return 'audio/flac';
+                    if (bytes[0] === 0x1A && bytes[1] === 0x45 && bytes[2] === 0xDF && bytes[3] === 0xA3) return 'audio/webm';
+                    if ((bytes[0] === 0x49 && bytes[1] === 0x44 && bytes[2] === 0x33) ||
+                        (bytes[0] === 0xFF && (bytes[1] & 0xE0) === 0xE0)) return 'audio/mpeg';
+                    if (bytes.length >= 8 && bytes[4] === 0x66 && bytes[5] === 0x74 && bytes[6] === 0x79 && bytes[7] === 0x70) return 'audio/mp4';
+                }
+            } catch (e) {}
+
+            const clean = String(urlOrName).split('?')[0].toLowerCase();
+            if (clean.endsWith('.ogg') || clean.endsWith('.oga') || clean.endsWith('.opus')) return 'audio/ogg';
+            if (clean.endsWith('.mp3') || clean.endsWith('.mpeg')) return 'audio/mpeg';
+            if (clean.endsWith('.m4a') || clean.endsWith('.mp4')) return 'audio/mp4';
+            if (clean.endsWith('.wav')) return 'audio/wav';
+            if (clean.endsWith('.webm')) return 'audio/webm';
+            if (clean.endsWith('.aac')) return 'audio/aac';
+            return 'audio/ogg';
+        }
+
+        /**
+         * Construye los candidatos de reproducción directa priorizando el archivo real en GitHub.
+         */
+        function buildAudioPlaybackCandidates(rawUrl, excelRowNum) {
+            const urls = [];
+            const pushUnique = (u) => {
+                if (u && !urls.includes(u)) urls.push(u);
+            };
+
+            const cleanUrl = unwrapGoogleRedirectUrl(rawUrl);
+            const driveId = extractGoogleDriveId(cleanUrl);
+
+            if (cleanUrl && !driveId) {
+                if (/github\.com\/[^/]+\/[^/]+\/blob\//i.test(cleanUrl)) {
+                    pushUnique(cleanUrl.replace('github.com/', 'raw.githubusercontent.com/').replace('/blob/', '/'));
+                } else {
+                    pushUnique(cleanUrl);
+                }
+            }
+
+            if (excelRowNum && excelRowNum >= 2) {
+                const indexedFiles = githubAudioFilesByRow[excelRowNum] || [];
+                indexedFiles.forEach((file) => {
+                    if (window.location.hostname && window.location.hostname.includes('github.io')) {
+                        pushUnique(`./Audios/${encodeURIComponent(file.name)}`);
+                    }
+                    pushUnique(file.downloadUrl);
+                    pushUnique(`${GITHUB_AUDIOS_CDN_BASE}/${encodeURIComponent(file.name)}`);
+                });
+
+                // Si la API de GitHub no devolvió un archivo exacto para esta fila, probamos nombres y extensiones comunes
+                const rowVariants = [String(excelRowNum)];
+                if (excelRowNum < 10) rowVariants.push(String(excelRowNum).padStart(2, '0'));
+
+                const fallbackExts = ['ogg', 'OGG', 'mp3', 'MP3', 'm4a', 'M4A', 'mpeg', 'wav', 'opus', 'aac', 'mp4'];
+                rowVariants.forEach((rowStr) => {
+                    fallbackExts.forEach((ext) => {
+                        if (window.location.hostname && window.location.hostname.includes('github.io') && ext === 'ogg') {
+                            pushUnique(`./Audios/${rowStr}.${ext}`);
+                        }
+                        pushUnique(`${GITHUB_AUDIOS_RAW_BASE}/${rowStr}.${ext}`);
+                    });
+                    pushUnique(`${GITHUB_AUDIOS_CDN_BASE}/${rowStr}.ogg`);
+                });
+            }
+
+            return { urls, driveId };
+        }
+
+        /**
+         * Extrae filas, hipervínculos y números de fila reales de una hoja de SheetJS.
+         */
+        function extractMatrixFromWorksheet(sheet) {
+            if (!sheet || !sheet['!ref']) return { rows: [], linksMatrix: [], excelRowNumbers: [] };
+            const range = XLSX.utils.decode_range(sheet['!ref']);
+            const rows = [];
+            const linksMatrix = [];
+            const excelRowNumbers = [];
+
+            for (let r = range.s.r; r <= range.e.r; r++) {
+                const rowVals = [];
+                const rowLinks = [];
+                for (let c = range.s.c; c <= range.e.c; c++) {
+                    const addr = XLSX.utils.encode_cell({ r, c });
+                    const cell = sheet[addr];
+                    rowVals.push(cell && cell.v !== undefined ? String(cell.v).trim() : '');
+                    const linkTarget = cell && cell.l && cell.l.Target ? String(cell.l.Target).trim() : '';
+                    rowLinks.push(linkTarget);
+                }
+                rows.push(rowVals);
+                linksMatrix.push(rowLinks);
+                excelRowNumbers.push(r + 1);
+            }
+            return { rows, linksMatrix, excelRowNumbers };
+        }
+
+        /**
+         * Extrae tablas desde el HTML publicado de Google Sheets.
+         */
+        function extractTablesFromPubHtml(htmlText) {
+            const parser = new DOMParser();
+            const doc = parser.parseFromString(htmlText, 'text/html');
+            const tables = [];
+
+            doc.querySelectorAll('table.waffle, table').forEach((tbl) => {
+                const rows = [];
+                const linksMatrix = [];
+                const excelRowNumbers = [];
+                const trs = tbl.querySelectorAll('tbody tr, tr');
+                let rowIdx = 0;
+
+                trs.forEach((tr) => {
+                    const cells = Array.from(tr.querySelectorAll('td, th')).filter(td => !td.classList.contains('row-headers-background'));
+                    if (cells.length === 0) return;
+
+                    const headerNumEl = tr.querySelector('th.row-headers-background div, th.row-headers-background');
+                    const parsedNum = headerNumEl ? parseInt(headerNumEl.textContent.trim(), 10) : NaN;
+                    rowIdx += 1;
+
+                    const rowVals = [];
+                    const rowLinks = [];
+                    cells.forEach((cell) => {
+                        rowVals.push((cell.textContent || '').trim());
+                        const a = cell.querySelector('a[href]');
+                        rowLinks.push(a ? unwrapGoogleRedirectUrl(a.getAttribute('href')) : '');
+                    });
+                    rows.push(rowVals);
+                    linksMatrix.push(rowLinks);
+                    excelRowNumbers.push(Number.isFinite(parsedNum) ? parsedNum : rowIdx);
+                });
+
+                if (rows.length > 1) tables.push({ rows, linksMatrix, excelRowNumbers });
+            });
+
+            return tables;
+        }
+
+        /**
+         * Procesa las filas de la matriz de audios:
+         * - Columna A (0): Identificador del código
+         * - Columna B (1): Texto original en español
+         * - Columna D (3): Nombre de la persona que grabó el audio
+         * - Columna F (5): Estado ('Completado') o enlace directo
+         * - Número de fila real: coincide con Audios/{fila}.ogg en GitHub
+         */
+        function processAudioMatrixRows(rows, linksMatrix, excelRowNumbers) {
+            if (!Array.isArray(rows) || rows.length < 2) return 0;
+
+            let registered = 0;
+            for (let i = 1; i < rows.length; i++) {
+                const row = rows[i] || [];
+                const linksRow = (linksMatrix && linksMatrix[i]) ? linksMatrix[i] : [];
+                const excelRowNum = (excelRowNumbers && excelRowNumbers[i]) ? excelRowNumbers[i] : (i + 1);
+
+                const colA = String(row[0] || '').trim();
+                const colB = String(row[1] || '').trim();
+                const colD = String(row[3] || '').trim();
+                const colE = String(row[4] || '').trim();
+                const colF = String(row[5] || '').trim();
+                const colG = String(row[6] || '').trim();
+
+                if (!colA && !colB) continue;
+
+                // Saltar encabezados repetidos
+                const normA = normKeyStr(colA);
+                if (normA.includes('identificador') || normA === 'codigo' || normA === 'seccion') continue;
+
+                // Verificar si el registro está marcado como Completado en Columna F (o E)
+                const normF = normKeyStr(colF);
+                const normE = normKeyStr(colE);
+                const isCompleted = normF.includes('completad') || normE.includes('completad');
+
+                // Detectar si existe algún enlace de respaldo (por si un audio nuevo aún no está en GitHub)
+                let sourceUrl = '';
+                const urlCells = [linksRow[5], linksRow[6], linksRow[4], colF, colG, colE];
+                for (const candidate of urlCells) {
+                    const s = unwrapGoogleRedirectUrl(candidate);
+                    if (s && /^https?:\/\//i.test(s)) {
+                        sourceUrl = s;
+                        break;
+                    }
+                }
+
+                // Solo activar audios marcados como Completado en la columna F (o con enlace válido si no está Pendiente)
+                if (!isCompleted) {
+                    if (normF.includes('pendient') || !sourceUrl) continue;
+                }
+
+                const narrator = registerNarrator(colD);
+                const entryId = colA || `fila-${excelRowNum}`;
+                const displayLabel = colB || colA || `Audio fila ${excelRowNum}`;
+                const driveId = extractGoogleDriveId(sourceUrl);
+
+                const entry = {
+                    id: entryId,
+                    label: displayLabel,
+                    excelRowNum,
+                    sourceUrl,
+                    driveId,
+                    narrator: narrator.name,
+                    narratorKey: narrator.key,
+                    color: narrator.color
+                };
+
+                if (colA) {
+                    audioById[colA] = entry;
+                    audioById[normKeyStr(colA)] = entry;
+                }
+                if (colB) {
+                    audioByText[normKeyStr(colB)] = entry;
+                }
+                registered += 1;
+            }
+            return registered;
+        }
+
+        /**
+         * Descarga en vivo la matriz de audios desde Google Sheets priorizando la pestaña exacta
+         * gid=195840588 en formato CSV (asegura coincidencia 1 a 1 del número de fila con GitHub),
+         * con respaldo a XLSX (eligiendo la hoja consolidada más grande) y pubhtml.
+         */
+        async function loadAudioMatrix() {
+            const errorBanner = document.getElementById('sidebar-audio-error');
+            if (errorBanner) errorBanner.classList.add('hidden');
+
+            audioById = {};
+            audioByText = {};
+            narratorRegistry = {};
+            narratorOrder = [];
+
+            // Consultamos en paralelo el índice real de archivos de la carpeta Audios/ en GitHub
+            githubIndexPromise = loadGitHubAudioIndex();
+
+            let loadedCount = 0;
+
+            // 1. Intento principal: CSV publicado de la pestaña exacta gid=195840588 (respeta filas vacías)
+            for (const url of AUDIO_SHEET_CSV_CANDIDATES) {
+                try {
+                    const res = await fetch(url, { cache: 'no-store' });
+                    if (!res.ok) continue;
+                    const csvText = await res.text();
+                    const trimmed = csvText.trim().slice(0, 200).toLowerCase();
+                    if (!trimmed || trimmed.startsWith('<!doctype') || trimmed.startsWith('<html')) continue;
+
+                    const parsed = Papa.parse(csvText, { header: false, skipEmptyLines: false });
+                    if (parsed && Array.isArray(parsed.data) && parsed.data.length > 1) {
+                        const rowNums = parsed.data.map((_, idx) => idx + 1);
+                        const count = processAudioMatrixRows(parsed.data, null, rowNums);
+                        if (count > 0) {
+                            loadedCount = count;
+                            console.info(`Matriz de audios cargada en vivo (${count} registros) desde CSV exacto.`);
+                            break;
+                        }
+                    }
+                } catch (e) {
+                    console.warn('Intento CSV fallido:', url, e.message);
+                }
+            }
+
+            // 2. Respaldo: XLSX tomando únicamente la hoja consolidada con mayor cantidad de filas
+            if (loadedCount === 0 && typeof XLSX !== 'undefined') {
+                for (const url of AUDIO_SHEET_XLSX_URLS) {
+                    try {
+                        const res = await fetch(url, { cache: 'no-store' });
+                        if (!res.ok) continue;
+                        const buf = await res.arrayBuffer();
+                        const wb = XLSX.read(buf, { type: 'array' });
+
+                        let bestSheet = null;
+                        for (const sheetName of wb.SheetNames) {
+                            if (normKeyStr(sheetName).includes('resumen')) continue;
+                            const extracted = extractMatrixFromWorksheet(wb.Sheets[sheetName]);
+                            if (!bestSheet || extracted.rows.length > bestSheet.rows.length) {
+                                bestSheet = { sheetName, ...extracted };
+                            }
+                        }
+
+                        if (bestSheet) {
+                            const count = processAudioMatrixRows(bestSheet.rows, bestSheet.linksMatrix, bestSheet.excelRowNumbers);
+                            if (count > 0) {
+                                loadedCount = count;
+                                console.info(`Matriz de audios cargada en vivo (${count} registros) desde XLSX (${bestSheet.sheetName}).`);
+                                break;
+                            }
+                        }
+                    } catch (e) {
+                        console.warn('Intento XLSX fallido:', url, e.message);
+                    }
+                }
+            }
+
+            // 3. Respaldo final: HTML publicado de Google Sheets
+            if (loadedCount === 0) {
+                for (const url of AUDIO_SHEET_PUBHTML_CANDIDATES) {
+                    try {
+                        const res = await fetch(url, { cache: 'no-store' });
+                        if (!res.ok) continue;
+                        const htmlText = await res.text();
+                        const tables = extractTablesFromPubHtml(htmlText);
+                        let bestTable = null;
+                        tables.forEach((t) => {
+                            if (!bestTable || t.rows.length > bestTable.rows.length) bestTable = t;
+                        });
+                        if (bestTable) {
+                            const count = processAudioMatrixRows(bestTable.rows, bestTable.linksMatrix, bestTable.excelRowNumbers);
+                            if (count > 0) {
+                                loadedCount = count;
+                                console.info(`Matriz de audios cargada en vivo (${count} registros) desde pubhtml.`);
+                                break;
+                            }
+                        }
+                    } catch (e) {
+                        console.warn('Intento pubhtml fallido:', url, e.message);
+                    }
+                }
+            }
+
+            await githubIndexPromise;
+
+            if (loadedCount > 0) {
+                injectStaticAudioIcons();
+                renderAudioCredits();
+                if (rawData.length > 0) {
+                    setStatusFilter(globalStatus);
+                }
+            } else {
+                console.warn('No se encontraron audios en la matriz o la hoja no tiene acceso público.');
+                if (errorBanner) errorBanner.classList.remove('hidden');
+            }
+        }
+
+        /**
+         * Detiene la reproducción actual y oculta la barra flotante.
+         */
+        window.stopWayuuAudio = function() {
+            const audioEl = document.getElementById('wayuu-native-audio');
+            if (audioEl) {
+                try {
+                    audioEl.oncanplay = null;
+                    audioEl.onplaying = null;
+                    audioEl.onended = null;
+                    audioEl.onerror = null;
+                    audioEl.pause();
+                    audioEl.currentTime = 0;
+                    audioEl.removeAttribute('src');
+                    audioEl.load();
+                    audioEl.classList.add('hidden');
+                } catch (e) {}
+            }
+
+            const driveFallback = document.getElementById('player-drive-fallback');
+            if (driveFallback) {
+                driveFallback.innerHTML = '';
+                driveFallback.classList.add('hidden');
+            }
+
+            if (activeAudioBtnEl) {
+                activeAudioBtnEl.classList.remove('is-playing');
+                activeAudioBtnEl.innerHTML = '<i class="fa-solid fa-volume-high"></i>';
+                activeAudioBtnEl = null;
+            }
+            activeAudioKey = null;
+
+            const bar = document.getElementById('wayuu-audio-player-bar');
+            const notice = document.getElementById('player-error-notice');
+            if (notice) {
+                notice.innerHTML = '';
+                notice.classList.add('hidden');
+            }
+            if (bar) bar.classList.add('hidden');
+        };
+
+        /**
+         * Reproduce automáticamente el audio en Wayuunaiki desde GitHub (con respaldo Drive).
+         */
+        window.playWayuuAudio = async function(event, audioKey) {
+            if (event) {
+                event.stopPropagation();
+                event.preventDefault();
+            }
+
+            const entry = audioById[audioKey] || Object.values(audioByText).find((e) => e.id === audioKey);
+            if (!entry) return;
+
+            const clickedBtn = event ? event.currentTarget : null;
+
+            if (activeAudioKey === audioKey && activeAudioBtnEl === clickedBtn) {
+                stopWayuuAudio();
+                return;
+            }
+
+            stopWayuuAudio();
+            activeAudioKey = audioKey;
+            activeAudioBtnEl = clickedBtn;
+
+            if (clickedBtn) {
+                clickedBtn.classList.add('is-playing');
+                clickedBtn.innerHTML = '<i class="fa-solid fa-stop text-[9px]"></i>';
+            }
+
+            const bar = document.getElementById('wayuu-audio-player-bar');
+            const strip = document.getElementById('player-accent-strip');
+            const badge = document.getElementById('player-icon-badge');
+            const titleEl = document.getElementById('player-title');
+            const narratorPill = document.getElementById('player-narrator-pill');
+            const statusText = document.getElementById('player-status-text');
+            const audioEl = document.getElementById('wayuu-native-audio');
+            const driveFallback = document.getElementById('player-drive-fallback');
+            const noticeBox = document.getElementById('player-error-notice');
+
+            strip.style.backgroundColor = entry.color.hex;
+            badge.style.backgroundColor = entry.color.hex;
+            titleEl.textContent = entry.label;
+            statusText.textContent = `Cargando Audios/${entry.excelRowNum}.ogg...`;
+            noticeBox.innerHTML = '';
+            noticeBox.classList.add('hidden');
+            driveFallback.innerHTML = '';
+            driveFallback.classList.add('hidden');
+            audioEl.classList.add('hidden');
+            audioEl.preload = 'auto';
+
+            if (entry.narrator) {
+                narratorPill.textContent = `Voz: ${entry.narrator}`;
+                narratorPill.style.backgroundColor = entry.color.bgLight;
+                narratorPill.style.color = entry.color.textDark;
+                narratorPill.style.border = `1px solid ${entry.color.borderLight}`;
+                narratorPill.classList.remove('hidden');
+            } else {
+                narratorPill.classList.add('hidden');
+            }
+            bar.classList.remove('hidden');
+
+            // Esperar brevemente si el índice de GitHub aún está terminando de cargar
+            if (!githubIndexLoaded && githubIndexPromise) {
+                try {
+                    await Promise.race([
+                        githubIndexPromise,
+                        new Promise((resolve) => setTimeout(resolve, 1500))
+                    ]);
+                } catch (e) {}
+                if (activeAudioKey !== audioKey) return;
+            }
+
+            // Reconstruir los candidatos en vivo usando el índice ya cargado de GitHub
+            const { urls: candidates } = buildAudioPlaybackCandidates(entry.sourceUrl, entry.excelRowNum);
+            let attemptIndex = 0;
+
+            function playFromSrc(srcUrl, onFailure) {
+                if (activeAudioKey !== audioKey) return;
+
+                let failed = false;
+                const handleFail = () => {
+                    if (failed || activeAudioKey !== audioKey) return;
+                    failed = true;
+                    onFailure();
+                };
+
+                audioEl.onplaying = () => {
+                    if (activeAudioKey === audioKey) {
+                        statusText.textContent = 'Reproduciendo en Wayuunaiki';
+                        audioEl.classList.remove('hidden');
+                    }
+                };
+                audioEl.onended = () => {
+                    if (activeAudioKey === audioKey) {
+                        statusText.textContent = 'Audio finalizado';
+                        if (activeAudioBtnEl) {
+                            activeAudioBtnEl.classList.remove('is-playing');
+                            activeAudioBtnEl.innerHTML = '<i class="fa-solid fa-volume-high"></i>';
+                        }
+                    }
+                };
+                audioEl.onerror = handleFail;
+
+                audioEl.src = srcUrl;
+                audioEl.load();
+
+                const playPromise = audioEl.play();
+                if (playPromise !== undefined) {
+                    playPromise.catch((err) => {
+                        if (err && err.name === 'NotAllowedError') {
+                            statusText.textContent = 'Pulsa reproducir';
+                            audioEl.classList.remove('hidden');
+                            return;
+                        }
+                        handleFail();
+                    });
+                }
+            }
+
+            async function tryNextCandidate() {
+                if (activeAudioKey !== audioKey) return;
+
+                if (attemptIndex >= candidates.length) {
+                    audioEl.classList.add('hidden');
+                    if (entry.driveId) {
+                        statusText.textContent = `No hallado Audios/${entry.excelRowNum}.ogg en GitHub · Respaldo Drive`;
+                        driveFallback.innerHTML = `<iframe src="https://drive.google.com/file/d/${entry.driveId}/preview" class="w-full h-[68px] border-0 block" allow="autoplay"></iframe>`;
+                        driveFallback.classList.remove('hidden');
+                    } else {
+                        statusText.textContent = 'Audio no encontrado en GitHub';
+                        noticeBox.innerHTML = `No se encontró el archivo <strong>Audios/${entry.excelRowNum}.ogg</strong> en el repositorio de GitHub.`;
+                        noticeBox.classList.remove('hidden');
+                        if (activeAudioBtnEl) {
+                            activeAudioBtnEl.classList.remove('is-playing');
+                            activeAudioBtnEl.innerHTML = '<i class="fa-solid fa-volume-high"></i>';
+                        }
+                    }
+                    return;
+                }
+
+                const currentUrl = candidates[attemptIndex++];
+                const isGitHubRaw = currentUrl.includes('raw.githubusercontent.com');
+
+                if (isGitHubRaw) {
+                    try {
+                        const res = await fetch(currentUrl, { cache: 'no-store' });
+                        if (activeAudioKey !== audioKey) return;
+                        if (!res.ok) {
+                            tryNextCandidate();
+                            return;
+                        }
+                        const buf = await res.arrayBuffer();
+                        if (activeAudioKey !== audioKey) return;
+                        if (!buf || buf.byteLength < 64) {
+                            tryNextCandidate();
+                            return;
+                        }
+                        const mimeType = detectAudioMimeType(buf, currentUrl);
+                        const blobUrl = URL.createObjectURL(new Blob([buf], { type: mimeType }));
+                        audioBlobCache[audioKey] = blobUrl;
+                        playFromSrc(blobUrl, () => {
+                            delete audioBlobCache[audioKey];
+                            tryNextCandidate();
+                        });
+                    } catch (e) {
+                        if (activeAudioKey !== audioKey) return;
+                        tryNextCandidate();
+                    }
+                    return;
+                }
+
+                playFromSrc(currentUrl, tryNextCandidate);
+            }
+
+            // Si este audio ya se descargó antes desde GitHub, reproducirlo de inmediato desde caché local
+            if (audioBlobCache[audioKey]) {
+                playFromSrc(audioBlobCache[audioKey], () => {
+                    delete audioBlobCache[audioKey];
+                    tryNextCandidate();
+                });
+                return;
+            }
+
+            tryNextCandidate();
+        };
+
+        /**
          * Normaliza los grupos poblacionales separando Jóvenes de Menores de edad.
          */
         function sanitizePoblacional(val) {
@@ -469,6 +1411,7 @@
 
         window.addEventListener('DOMContentLoaded', () => {
             initMap();
+            loadAudioMatrix();
             
             try {
                 Papa.parse(CSV_URL, {
@@ -593,7 +1536,6 @@
             const sMuni = document.getElementById('filter-municipio').value.toLowerCase();
             const sPob = document.getElementById('filter-poblacional').value;
             
-            // ColD estricto
             const rowColD = colKeys.colD ? capitalizeFormat(row[colKeys.colD]) : '';
             let rawPob = colKeys.poblacional ? sanitizePoblacional(row[colKeys.poblacional]) : '';
             
@@ -665,10 +1607,15 @@
                 'all': { btn: 'stat-btn-all', activeClass: 'bg-brand-text text-white border-brand-text', inactiveClass: 'bg-brand-bg text-brand-text/60 hover:bg-brand-light border-brand-primary/10 border-2' }
             };
 
+            const activeAudioIcon = createAudioIconHTML(getAudioEntry('kpi-btn-vista-activa', 'Vista Activa'));
+            const filterAudioIcon = createAudioIconHTML(getAudioEntry('kpi-btn-filtrar-1', 'Filtrar'));
+
             Object.keys(uiConf).forEach(key => {
                 const b = document.getElementById(uiConf[key].btn);
-                b.className = `py-2 text-[10px] font-bold transition-all border-t ${status === key ? uiConf[key].activeClass : uiConf[key].inactiveClass}`;
-                b.innerHTML = status === key ? `Vista Activa <i class="fa-solid fa-check text-[8px] ml-1"></i>` : `Filtrar <i class="fa-solid fa-filter text-[8px] ml-1"></i>`;
+                b.className = `py-2 text-[10px] font-bold transition-all border-t flex items-center justify-center gap-1 ${status === key ? uiConf[key].activeClass : uiConf[key].inactiveClass}`;
+                b.innerHTML = status === key
+                    ? `<span>Vista Activa</span> <i class="fa-solid fa-check text-[8px] ml-0.5"></i> ${activeAudioIcon}`
+                    : `<span>Filtrar</span> <i class="fa-solid fa-filter text-[8px] ml-0.5"></i> ${filterAudioIcon}`;
             });
             triggerFilters();
         }
@@ -687,7 +1634,6 @@
             if (globalChip && !chips.includes(globalChip)) globalChip = '';
             
             let htmlStr = '';
-            // Colores temáticos usando la paleta Primary / Accent
             const getIcon = (n) => {
                 const str = n.toLowerCase();
                 if(str.includes('articulaci')) return 'fa-handshake text-brand-primary bg-brand-light';
@@ -705,13 +1651,17 @@
             chips.forEach(chip => {
                 const [iconCls, textCls, bgCls] = getIcon(chip).split(' ');
                 const isActive = (globalChip === chip);
+                const chipAudio = createAudioIconHTML(getAudioEntry(null, chip));
                 
                 htmlStr += `
-                <button aria-label="Filtrar por ${chip}" onclick="toggleChip('${chip}')" class="flex-shrink-0 text-left w-[130px] p-3 rounded-2xl border transition-all ${isActive ? 'bg-brand-light border-brand-primary shadow-md' : 'bg-brand-card border-brand-primary/5 shadow-sm hover:border-brand-primary hover:-translate-y-0.5'}">
-                    <div class="w-8 h-8 rounded-xl ${isActive ? 'bg-brand-primary text-white shadow-inner' : bgCls + ' ' + textCls} flex items-center justify-center mb-2">
-                        <i class="fa-solid ${iconCls} text-sm"></i>
+                <button aria-label="Filtrar por ${escapeHtml(chip)}" onclick="toggleChip('${escapeHtml(chip)}')" class="flex-shrink-0 text-left w-[130px] p-3 rounded-2xl border transition-all ${isActive ? 'bg-brand-light border-brand-primary shadow-md' : 'bg-brand-card border-brand-primary/5 shadow-sm hover:border-brand-primary hover:-translate-y-0.5'}">
+                    <div class="flex items-center justify-between mb-2">
+                        <div class="w-8 h-8 rounded-xl ${isActive ? 'bg-brand-primary text-white shadow-inner' : bgCls + ' ' + textCls} flex items-center justify-center">
+                            <i class="fa-solid ${iconCls} text-sm"></i>
+                        </div>
+                        ${chipAudio}
                     </div>
-                    <div class="text-[11px] font-bold text-brand-text leading-tight line-clamp-2" title="${chip}">${chip}</div>
+                    <div class="text-[11px] font-bold text-brand-text leading-tight line-clamp-2" title="${escapeHtml(chip)}">${escapeHtml(chip)}</div>
                 </button>`;
             });
             container.innerHTML = htmlStr;
@@ -770,7 +1720,7 @@
             const fill = (select, opts, defaultText) => {
                 const current = select.value;
                 let html = `<option value="">${defaultText}</option>`;
-                opts.forEach(o => { html += `<option value="${o}">${o}</option>`; });
+                opts.forEach(o => { html += `<option value="${escapeHtml(o)}">${escapeHtml(o)}</option>`; });
                 select.innerHTML = html;
                 if(opts.includes(current)) select.value = current;
             };
@@ -802,7 +1752,8 @@
             const grid = document.getElementById('results-grid');
             const noResults = document.getElementById('no-results');
             
-            document.getElementById('results-count').textContent = `${filteredData.length} resultados`;
+            const resCountAudio = createAudioIconHTML(getAudioEntry('resultados-conteo', 'resultados'));
+            document.getElementById('results-count').innerHTML = `${filteredData.length} resultados ${resCountAudio}`;
 
             if (filteredData.length === 0) {
                 grid.classList.add('hidden');
@@ -813,6 +1764,8 @@
             grid.classList.remove('hidden');
             noResults.classList.add('hidden');
 
+            const conocerAudio = createAudioIconHTML(getAudioEntry('tarjeta-btn-conocer', 'Conocer más'));
+
             let htmlStr = '';
             filteredData.forEach(row => {
                 const originalIndex = rawData.indexOf(row);
@@ -820,8 +1773,9 @@
                 
                 const statusType = getRowStatus(row);
                 const statusStyle = statusType === 'disponibles' 
-                    ? { label: 'Disponible', bg: 'bg-brand-light', text: 'text-brand-primary', border: 'border-brand-primary' }
-                    : { label: 'Cerrada', bg: 'bg-brand-accentLight', text: 'text-brand-accent', border: 'border-brand-accent' };
+                    ? { label: 'Disponible', audioId: 'estado-disponible', bg: 'bg-brand-light', text: 'text-brand-primary', border: 'border-brand-primary' }
+                    : { label: 'Cerrada', audioId: 'estado-cerrada', bg: 'bg-brand-accentLight', text: 'text-brand-accent', border: 'border-brand-accent' };
+                const statusAudio = createAudioIconHTML(getAudioEntry(statusStyle.audioId, statusStyle.label));
 
                 let zonas = [];
                 colKeys.municipioCols.forEach(c => { if(row[c] && row[c].trim()!=='') zonas.push(capitalizeFormat(row[c])); });
@@ -831,30 +1785,29 @@
                 const titulo = colKeys.nombreOferta && row[colKeys.nombreOferta] ? capitalizeFormat(row[colKeys.nombreOferta]) : 'Oferta Institucional';
                 const entidad = colKeys.entidad && row[colKeys.entidad] ? capitalizeFormat(row[colKeys.entidad]) : '';
 
-                // Tarjeta limpia, sin fechas, con Entidad en texto pequeño.
                 htmlStr += `
                 <div class="bg-brand-card rounded-2xl p-6 shadow-card border border-brand-primary/5 card-hover flex flex-col h-full border-t-[4px] ${statusStyle.border} relative min-w-0">
                     <div class="flex justify-between items-start mb-3">
-                        <span class="${statusStyle.bg} ${statusStyle.text} px-3 py-1 rounded-md text-[10px] font-extrabold uppercase tracking-widest shrink-0">${statusStyle.label}</span>
+                        <span class="${statusStyle.bg} ${statusStyle.text} px-3 py-1 rounded-md text-[10px] font-extrabold uppercase tracking-widest shrink-0 inline-flex items-center">${statusStyle.label}${statusAudio}</span>
                         <button aria-label="Guardar oferta" onclick="toggleFavorite(${originalIndex}, event)" class="${isFav ? 'text-red-500' : 'text-brand-text/20 hover:text-red-400'} transition-transform hover:scale-110 shrink-0 ml-2">
                             <i class="fa-solid fa-heart text-xl"></i>
                         </button>
                     </div>
                     
-                    <div class="text-[10px] uppercase tracking-widest text-brand-text/50 font-extrabold mb-1.5 line-clamp-1 flex items-center gap-1.5" title="${sector}">
-                        <i class="fa-solid fa-tag text-brand-primary/30 shrink-0"></i> <span class="truncate">${sector}</span>
+                    <div class="text-[10px] uppercase tracking-widest text-brand-text/50 font-extrabold mb-1.5 line-clamp-1 flex items-center gap-1.5" title="${escapeHtml(sector)}">
+                        <i class="fa-solid fa-tag text-brand-primary/30 shrink-0"></i> <span class="truncate">${escapeHtml(sector)}</span>
                     </div>
                     
-                    <h3 class="text-xl font-extrabold text-brand-primary mb-1.5 leading-tight line-clamp-3 break-words" title="${titulo}">${titulo}</h3>
+                    <h3 class="text-xl font-extrabold text-brand-primary mb-1.5 leading-tight line-clamp-3 break-words" title="${escapeHtml(titulo)}">${escapeHtml(titulo)}</h3>
                     
-                    ${entidad ? `<p class="text-xs font-semibold text-brand-text/60 mb-4 line-clamp-2"><i class="fa-solid fa-building text-brand-text/40 mr-1.5"></i> ${entidad}</p>` : ''}
+                    ${entidad ? `<p class="text-xs font-semibold text-brand-text/60 mb-4 line-clamp-2"><i class="fa-solid fa-building text-brand-text/40 mr-1.5"></i> ${escapeHtml(entidad)}</p>` : ''}
                     
                     <div class="mt-auto pt-4 flex items-center justify-between border-t border-brand-primary/5 gap-3">
                         <div class="flex items-center text-xs text-brand-text/60 font-semibold truncate pr-2 bg-brand-bg px-2.5 py-1.5 rounded-lg border border-brand-primary/10 min-w-0">
-                            <i class="fa-solid fa-location-dot text-brand-primary mr-1.5 shrink-0"></i> <span class="truncate">${munisText}</span>
+                            <i class="fa-solid fa-location-dot text-brand-primary mr-1.5 shrink-0"></i> <span class="truncate">${escapeHtml(munisText)}</span>
                         </div>
                         <button onclick="openDrawer(${originalIndex})" class="text-brand-primary font-bold text-sm flex items-center gap-1 hover:text-[#005a28] whitespace-nowrap bg-brand-light px-3 py-1.5 rounded-lg transition-colors shrink-0">
-                            Conocer más <i class="fa-solid fa-arrow-right text-xs"></i>
+                            Conocer más <i class="fa-solid fa-arrow-right text-xs"></i> ${conocerAudio}
                         </button>
                     </div>
                 </div>`;
@@ -880,11 +1833,12 @@
             
             const applyBtn = document.getElementById('drawer-apply-btn');
             
-            // Lógica Botón de postulación
             if (statusType === 'cerradas') {
+                const termAudio = createAudioIconHTML(getAudioEntry('drawer-btn-terminada', 'Oferta terminada'));
                 applyBtn.removeAttribute('href');
-                applyBtn.className = "w-full sm:w-auto min-w-[250px] flex justify-center items-center gap-2 py-3.5 px-6 bg-brand-text/60 text-white font-bold rounded-xl opacity-80 pointer-events-none text-sm text-center";
-                applyBtn.innerHTML = `Oferta terminada`;
+                applyBtn.className = "w-full sm:w-auto min-w-[250px] flex justify-center items-center gap-2 py-3.5 px-6 bg-brand-text/60 text-white font-bold rounded-xl opacity-80 text-sm text-center";
+                applyBtn.onclick = (e) => e.preventDefault();
+                applyBtn.innerHTML = `Oferta terminada ${termAudio}`;
             } else {
                 let foundLink = null;
                 if (colKeys.enlace && row[colKeys.enlace] && String(row[colKeys.enlace]).includes('http')) {
@@ -901,13 +1855,17 @@
                 }
 
                 if (foundLink) {
+                    const postAudio = createAudioIconHTML(getAudioEntry('drawer-btn-postular', 'Postularme / Ir a la convocatoria'));
                     applyBtn.href = foundLink;
+                    applyBtn.onclick = null;
                     applyBtn.className = "w-full sm:w-auto min-w-[250px] flex justify-center items-center gap-2 py-3.5 px-6 bg-brand-primary text-white font-bold rounded-xl shadow-lg hover:shadow-xl hover:-translate-y-0.5 hover:opacity-95 transition-all text-sm text-center";
-                    applyBtn.innerHTML = `Postularme / Ir a la convocatoria <i class="fa-solid ${foundLink.startsWith('mailto:') ? 'fa-envelope' : 'fa-arrow-up-right-from-square'} shrink-0"></i>`;
+                    applyBtn.innerHTML = `Postularme / Ir a la convocatoria <i class="fa-solid ${foundLink.startsWith('mailto:') ? 'fa-envelope' : 'fa-arrow-up-right-from-square'} shrink-0"></i> ${postAudio}`;
                 } else {
+                    const noLinkAudio = createAudioIconHTML(getAudioEntry('drawer-btn-sin-link', 'Sin enlace disponible'));
                     applyBtn.removeAttribute('href');
-                    applyBtn.className = "w-full sm:w-auto min-w-[250px] flex justify-center items-center gap-2 py-3.5 px-6 bg-brand-text/30 text-brand-text font-bold rounded-xl opacity-80 pointer-events-none text-sm text-center";
-                    applyBtn.innerHTML = `Sin enlace disponible`;
+                    applyBtn.onclick = (e) => e.preventDefault();
+                    applyBtn.className = "w-full sm:w-auto min-w-[250px] flex justify-center items-center gap-2 py-3.5 px-6 bg-brand-text/30 text-brand-text font-bold rounded-xl opacity-80 text-sm text-center";
+                    applyBtn.innerHTML = `Sin enlace disponible ${noLinkAudio}`;
                 }
             }
 
@@ -960,7 +1918,7 @@
                     if (colKeys.colI && key === colKeys.colI) return;
                     if (normKey === 'ano' || normKey === 'año' || normKey.includes('fecha') || normKey.includes('cierre') || normKey.includes('inicio') || normKey.includes('incio') || normKey.includes('fin')) return;
 
-                    // Ocultador estricto de Zona de Impacto (Requerido)
+                    // Ocultador estricto de Zona de Impacto
                     if (normKey.includes('zona de intervencion') || normKey.includes('zona de impacto')) return;
 
                     let displayVal = val;
@@ -982,14 +1940,13 @@
                 }
             });
 
-            // Grid expansivo panorámico
             let htmlStr = '<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-6 w-full">';
             uniqueFields.forEach(field => {
                 const isLongText = field.val.length > 80;
                 htmlStr += `
                     <div class="border-b border-brand-primary/5 pb-3 min-w-0 w-full ${isLongText ? 'col-span-1 md:col-span-2 lg:col-span-3' : 'col-span-1'}">
-                        <span class="text-[10px] font-extrabold text-brand-text/40 uppercase tracking-widest block mb-1.5 break-words">${capitalizeFormat(field.name)}</span>
-                        <div class="text-[14px] text-brand-text leading-relaxed font-medium break-words">${capitalizeFormat(field.val)}</div>
+                        <span class="text-[10px] font-extrabold text-brand-text/40 uppercase tracking-widest block mb-1.5 break-words">${escapeHtml(capitalizeFormat(field.name))}</span>
+                        <div class="text-[14px] text-brand-text leading-relaxed font-medium break-words">${escapeHtml(capitalizeFormat(field.val))}</div>
                     </div>`;
             });
             htmlStr += '</div>';
@@ -1043,9 +2000,8 @@
                 });
                 
                 zones.forEach(z => {
-                    let mapped = false;
                     for(const [sub, parent] of Object.entries(subZonasMap)) {
-                        if(z.includes(sub)) { z = parent; mapped = true; break; }
+                        if(z.includes(sub)) { z = parent; break; }
                     }
                     
                     let foundCity = false;
@@ -1060,6 +2016,9 @@
             });
 
             const selMuni = document.getElementById('filter-municipio').value.toLowerCase();
+            const popupOfertasAudio = createAudioIconHTML(getAudioEntry('mapa-popup-ofertas', 'Ofertas'));
+            const popupFiltrarAudio = createAudioIconHTML(getAudioEntry('mapa-btn-filtrar-zona', 'Filtrar por esta zona'));
+            const popupQuitarAudio = createAudioIconHTML(getAudioEntry('mapa-btn-quitar-filtro', 'Quitar filtro'));
 
             for(const [city, marker] of Object.entries(mapMarkers)) {
                 const count = counts[city] || 0;
@@ -1075,11 +2034,11 @@
                     marker.setIcon(L.divIcon({ className: '', html: markerHtml, iconSize: [size, size], iconAnchor: [size/2, size/2] }));
                     marker.unbindPopup();
                     marker.bindPopup(`
-                        <div class="p-1 text-center min-w-[120px]">
-                            <strong class="block text-brand-primary capitalize mb-1 text-sm font-extrabold">${city}</strong>
-                            <span class="bg-brand-light text-brand-primary px-2.5 py-1 rounded text-[10px] font-bold uppercase tracking-widest">${count} Ofertas</span>
-                            <button onclick="filterByMap('${city}')" class="mt-3 w-full py-2 ${isSelected ? 'bg-brand-accent hover:opacity-90' : 'bg-brand-primary hover:opacity-90'} text-white text-xs font-bold rounded-lg transition-colors shadow-md">
-                                ${isSelected ? 'Quitar filtro' : 'Filtrar por esta zona'}
+                        <div class="p-1 text-center min-w-[140px]">
+                            <strong class="block text-brand-primary capitalize mb-1 text-sm font-extrabold">${escapeHtml(city)}</strong>
+                            <span class="bg-brand-light text-brand-primary px-2.5 py-1 rounded text-[10px] font-bold uppercase tracking-widest inline-flex items-center">${count} Ofertas${popupOfertasAudio}</span>
+                            <button onclick="filterByMap('${escapeHtml(city)}')" class="mt-3 w-full py-2 px-2 ${isSelected ? 'bg-brand-accent hover:opacity-90' : 'bg-brand-primary hover:opacity-90'} text-white text-xs font-bold rounded-lg transition-colors shadow-md flex items-center justify-center gap-1">
+                                ${isSelected ? `<span>Quitar filtro</span>${popupQuitarAudio}` : `<span>Filtrar por esta zona</span>${popupFiltrarAudio}`}
                             </button>
                         </div>
                     `);
@@ -1095,7 +2054,7 @@
                 unmappedContainer.classList.remove('hidden');
                 unmappedList.innerHTML = Object.entries(unmapped)
                     .sort((a,b) => b[1]-a[1])
-                    .map(([z, c]) => `<span class="bg-brand-card border border-brand-accent/30 text-brand-accent font-bold text-[9px] uppercase tracking-wider px-2 py-1 rounded-full shadow-sm">${z} (${c})</span>`)
+                    .map(([z, c]) => `<span class="bg-brand-card border border-brand-accent/30 text-brand-accent font-bold text-[9px] uppercase tracking-wider px-2 py-1 rounded-full shadow-sm">${escapeHtml(z)} (${c})</span>`)
                     .join('');
             } else {
                 unmappedContainer.classList.add('hidden');
@@ -1104,7 +2063,6 @@
 
         // MAPA INTERNO DRAWER CON RECALIBRACIÓN
         function initDrawerMap(row) {
-            // El timeout de 350ms asegura que el CSS transition del drawer termine antes de calcular tamaño
             setTimeout(() => {
                 if (!drawerMap) {
                     drawerMap = L.map('drawer-map', { scrollWheelZoom: false }).setView([11.4, -72.5], 8);
