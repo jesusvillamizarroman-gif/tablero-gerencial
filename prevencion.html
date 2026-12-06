@@ -302,6 +302,36 @@
       <div id="justificacionLegend" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
     </section>
 
+    <!-- Distribución de Problemáticas y Conflictos a Prevenir -->
+    <section aria-label="Distribución de Problemáticas y Conflictos a Prevenir" class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-min-goldLight text-min-goldDark flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/>
+            </svg>
+          </div>
+          <div>
+            <h2 class="text-sm sm:text-base font-extrabold text-min-navy">Distribución de Problemáticas y Conflictos a Prevenir</h2>
+            <p class="text-xs text-slate-500">Clasificación por ejes temáticos · Haz clic en una barra para filtrar el Seguimiento Kanban</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 self-start sm:self-center flex-wrap">
+          <button id="btnClearConflictoFilter" type="button" class="hidden text-xs font-semibold text-min-red bg-min-redLight hover:bg-red-100 border border-red-200 px-3 py-1 rounded-full transition cursor-pointer">Quitar filtro ×</button>
+          <span id="conflictosMesasBadge" class="text-xs font-semibold text-min-goldDark bg-min-goldLight px-3 py-1 rounded-full">0 mesas clasificadas</span>
+        </div>
+      </div>
+
+      <div class="flex items-start gap-2 px-3.5 py-2.5 rounded-xl bg-min-light/50 border border-blue-100 text-xs text-slate-600">
+        <svg class="w-4 h-4 text-min-blue shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+        </svg>
+        <p><strong class="text-min-navy">¿Cómo leer el porcentaje?</strong> Cada barra se calcula de forma independiente sobre el <strong class="text-slate-700">total de mesas únicas</strong> (de 0% a 100%), ya que una misma mesa puede presentar varias problemáticas a la vez.</p>
+      </div>
+
+      <div id="conflictosChartContainer" class="space-y-2.5"></div>
+    </section>
+
     <!-- Seguimiento Kanban -->
     <section aria-label="Tablero Kanban de seguimiento" class="space-y-4">
       <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm space-y-4">
@@ -342,6 +372,10 @@
             <input id="filterSortByLag" type="checkbox" class="rounded accent-amber-600 cursor-pointer" />
             <span>Ordenar por rezago (mayor a menor)</span>
           </label>
+          <button id="kanbanActiveConflictoChip" type="button" class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-blue-300 bg-min-light text-xs font-bold text-min-blue hover:bg-blue-100 transition cursor-pointer">
+            <span id="kanbanActiveConflictoText">Problemática</span>
+            <span aria-hidden="true" class="text-sm leading-none">×</span>
+          </button>
         </div>
       </div>
 
@@ -682,6 +716,18 @@
     const COL = { MESA: 1, JUST: 2, INI: 3, DEPTO: 6, MPIO: 7, ACTORES: 8, ENTIDADES: 10, GREMIOS: 11, CONFLICTO: 12, ORGS: 13, FASE: 19, FIN: 22 };
     const TUBE_COLORS = ['#004884','#069169','#E5A93C','#3366CC','#003366','#C48B22','#4F46E5','#0D9488','#D97706','#64748B'];
 
+    // Categorías temáticas para clasificación automática multi-etiqueta de problemáticas
+    const CONFLICT_CATEGORIES = [
+      { key: 'CALIDAD',      label: 'Calidad, fallas e intermitencias',            color: '#004884', badgeClass: 'bg-blue-50 text-min-blue border-blue-200',         keywords: ['calidad','continuidad','intermitencia','falla','deficiencia','mala prestacion','mal servicio','transformador'] },
+      { key: 'TARIFAS',      label: 'Tarifas y facturación',                       color: '#E5A93C', badgeClass: 'bg-amber-50 text-min-goldDark border-amber-200',   keywords: ['tarifa','cobro','factura','costo','consumo','comsumo','valor'] },
+      { key: 'MOVILIZACION', label: 'Riesgo de movilización y orden público',      color: '#A80521', badgeClass: 'bg-min-redLight text-min-red border-red-200',      keywords: ['movilizacion','manifestacion','amenaza','discusion','abuso'], regexRules: [/\bPAROS?\b/] },
+      { key: 'ATENCION',     label: 'Atención al usuario, PQRS y control social',  color: '#3366CC', badgeClass: 'bg-min-light text-min-sky border-blue-200',        keywords: ['reclamacion','pqrs','ssppd','atencion','derecho','deber','participacion','control social','informacion'] },
+      { key: 'AMBIENTAL',    label: 'Impacto ambiental y territorial',             color: '#069169', badgeClass: 'bg-min-tealLight text-min-teal border-emerald-200',keywords: ['ambiental','minera','petrolera','metal','agua','hidric','acuifero','forestal','solar','climatic'] },
+      { key: 'ACCESO',       label: 'Acceso, autogeneración y enfoque diferencial',color: '#003366', badgeClass: 'bg-slate-100 text-min-navy border-slate-300',      keywords: ['acceso','accceso','intercultural','intercultu','autogenerador','pdet','rural'] }
+    ];
+    const OTHER_CONFLICT_CATEGORY = { key: 'OTROS', label: 'Otros conflictos', color: '#64748B', badgeClass: 'bg-slate-100 text-slate-700 border-slate-300' };
+    const ALL_CONFLICT_CATEGORIES = [...CONFLICT_CATEGORIES, OTHER_CONFLICT_CATEGORY];
+
     const PHASES = [
       { key: 'SIN_FASE',   label: 'Sin Fase',   mapLabel: 'Sin fase',   weight: 0,   obj: 'Mesa registrada pendiente de asignación de fase inicial.', res: 'Definición de estado inicial en matriz ERT.', hBg: 'bg-slate-600', bBg: 'bg-slate-200 text-slate-700', brd: 'border-slate-300', acc: 'border-l-slate-400', pal: ['#F1F5F9','#475569','#475569','#94A3B8'] },
       { key: 'CUIDAR',     label: 'CUIDAR',     mapLabel: 'Cuidar',     weight: 20,  obj: 'Identificación para la previsión de la conflictividad en los territorios de incidencia del SME.', res: 'Sistema de monitoreo de prevención.', hBg: 'bg-amber-600', bBg: 'bg-amber-100 text-amber-900', brd: 'border-amber-200', acc: 'border-l-amber-500', pal: ['#E8F0FE','#004884','#004884','#3366CC'] },
@@ -734,7 +780,7 @@
       allRows: [],       // Todas las filas válidas (para Presencia Nacional)
       uniqueMesas: [],   // Mesas únicas Col B (para Prevención ERT)
       duplicates: [],    // Duplicados detectados Col B
-      ertFilters: { search: '', dept: '', just: '', onlyPending: false, hideEmptyCols: false, sortByLag: false },
+      ertFilters: { search: '', dept: '', just: '', conflictoCategory: '', onlyPending: false, hideEmptyCols: false, sortByLag: false },
       mapFilters: { fases: new Set(), entidades: new Set(), gremios: new Set(), organizaciones: new Set(), actores: new Set(), territory: null },
       map: null, deptosGeo: null, deptosLayer: null, mpiosLayer: null, geoLoaded: false,
       daneCoords: new Map(), drawerTerr: null
@@ -790,6 +836,17 @@
     }
 
     const cleanJust = v => clean(v).replace(/^\d+\s*[.)\-–:]\s*/, '').trim() || 'Sin especificar';
+
+    /** Clasifica el texto de la problemática en una o varias categorías temáticas (insensible a tildes/mayúsculas) */
+    function classifyConflictCategories(rawValue) {
+      const n = norm(rawValue);
+      if (!n) return [];
+      const matched = CONFLICT_CATEGORIES.filter(cat =>
+        cat.keywords.some(kw => n.includes(norm(kw))) ||
+        (Array.isArray(cat.regexRules) && cat.regexRules.some(rx => rx.test(n)))
+      );
+      return matched.length ? matched : [OTHER_CONFLICT_CATEGORY];
+    }
 
     function matchPhase(raw) {
       const n = norm(raw);
@@ -959,11 +1016,13 @@
 
         const startDate = parseExcelDate(rRaw[COL.INI], true);
         const endDate   = parseExcelDate(rRaw[COL.FIN], false);
+        const conflicto = clean(rDisp[COL.CONFLICTO]);
 
         const rec = {
           id: i, excelRow: i + 1, key: mesaKey, name: mesa,
           justificacion: cleanJust(rDisp[COL.JUST]),
-          conflicto: clean(rDisp[COL.CONFLICTO]),
+          conflicto,
+          conflictoCategories: classifyConflictCategories(conflicto),
           departamento: clean(rDisp[deptCol]) || 'Sin departamento',
           municipio: clean(rDisp[muniCol]) || 'Sin municipio',
           deptos, mpios, isDeptoOnly: mpios.length === 0 && deptos.length > 0,
@@ -1053,6 +1112,7 @@
       bEl.className = `text-xs font-bold px-2 py-0.5 rounded-md ${brecha >= 0 ? 'bg-min-tealLight text-min-teal' : brecha >= -15 ? 'bg-min-goldLight text-min-goldDark' : 'bg-min-redLight text-min-red'}`;
 
       renderJustificacionChart();
+      renderConflictosChart();
       renderKanban();
     }
 
@@ -1102,13 +1162,63 @@
       }).join('');
     }
 
+    /** Renderiza barras horizontales de Problemáticas y Conflictos a Prevenir conectadas al Kanban */
+    function renderConflictosChart() {
+      const mesas = State.uniqueMesas, activeKey = State.ertFilters.conflictoCategory;
+      const withConflict = mesas.filter(m => m.conflictoCategories?.length > 0);
+      $('conflictosMesasBadge').textContent = `${withConflict.length} mesa${withConflict.length === 1 ? '' : 's'} con problemática`;
+
+      const activeCat = ALL_CONFLICT_CATEGORIES.find(c => c.key === activeKey);
+      const btnClear = $('btnClearConflictoFilter');
+      btnClear.classList.toggle('hidden', !activeCat);
+      if (activeCat) btnClear.textContent = `Filtro: ${activeCat.label} ×`;
+
+      if (!withConflict.length) {
+        $('conflictosChartContainer').innerHTML = '<div class="py-6 text-center text-xs text-slate-400 bg-slate-50 rounded-xl border border-dashed border-slate-200">No se registraron problemáticas o conflictos a prevenir en los datos cargados.</div>';
+        return;
+      }
+
+      const counts = new Map(ALL_CONFLICT_CATEGORIES.map(c => [c.key, { ...c, count: 0 }]));
+      withConflict.forEach(m => m.conflictoCategories.forEach(c => counts.get(c.key).count++));
+      const sorted = [...counts.values()].filter(i => i.count > 0).sort((a, b) => b.count - a.count || a.label.localeCompare(b.label, 'es'));
+      const maxCount = sorted[0]?.count || 1, totalMesas = mesas.length || 1;
+
+      $('conflictosChartContainer').innerHTML = sorted.map(it => {
+        const barW = Math.max(4, (it.count / maxCount) * 100);
+        const share = ((it.count / totalMesas) * 100).toFixed(1);
+        const sel = activeKey === it.key, dim = activeKey && !sel;
+        return `<button type="button" data-conflicto="${esc(it.key)}"
+          title="${esc(it.label)}: ${it.count} ${it.count === 1 ? 'mesa' : 'mesas'} (${share}% del total) — Clic para filtrar el Kanban"
+          class="w-full text-left p-2.5 sm:px-3.5 sm:py-2.5 rounded-xl border transition cursor-pointer group ${sel ? 'bg-min-light/60 border-min-blue ring-2 ring-min-blue/25 shadow-sm' : dim ? 'bg-slate-50/70 border-slate-200/70 opacity-55 hover:opacity-100' : 'bg-slate-50/80 border-slate-200/80 hover:border-min-blue/50 hover:bg-white'}">
+          <div class="flex items-center justify-between gap-3 mb-1.5">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${it.color}"></span>
+              <span class="text-xs sm:text-sm font-bold text-slate-800 group-hover:text-min-navy truncate">${esc(it.label)}</span>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="text-[11px] font-medium text-slate-500">${share}% <span class="hidden sm:inline">de las mesas</span></span>
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-white border border-slate-200 text-min-navy shadow-sm">${it.count} ${it.count === 1 ? 'mesa' : 'mesas'}</span>
+            </div>
+          </div>
+          <div class="w-full h-3 bg-slate-200/70 rounded-full overflow-hidden">
+            <div class="h-full rounded-full transition-all duration-500 group-hover:brightness-110" style="width:${barW}%;background:${it.color}"></div>
+          </div>
+        </button>`;
+      }).join('');
+    }
+
     function renderKanban() {
       const f = State.ertFilters, sNorm = norm(f.search), board = $('kanbanBoard');
-      $('btnClearFilters').classList.toggle('hidden', !(sNorm || f.dept || f.just || f.onlyPending || f.hideEmptyCols || f.sortByLag));
+      const activeCat = ALL_CONFLICT_CATEGORIES.find(c => c.key === f.conflictoCategory);
+      $('kanbanActiveConflictoChip').classList.toggle('hidden', !f.conflictoCategory);
+      if (f.conflictoCategory) $('kanbanActiveConflictoText').textContent = `Problemática: ${activeCat ? activeCat.label : f.conflictoCategory}`;
+
+      $('btnClearFilters').classList.toggle('hidden', !(sNorm || f.dept || f.just || f.conflictoCategory || f.onlyPending || f.hideEmptyCols || f.sortByLag));
 
       const filtered = State.uniqueMesas.filter(m => {
         if (f.dept && m.departamento !== f.dept) return false;
         if (f.just && (norm(m.justificacion) || 'SIN ESPECIFICAR') !== f.just) return false;
+        if (f.conflictoCategory && !m.conflictoCategories?.some(c => c.key === f.conflictoCategory)) return false;
         if (f.onlyPending && !(getLag(m) > 0)) return false;
         if (sNorm && !norm(`${m.name} ${m.departamento} ${m.municipio}`).includes(sNorm)) return false;
         return true;
@@ -1208,7 +1318,14 @@
           <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80"><p class="text-[11px] font-bold uppercase text-slate-400">Municipio</p><p class="text-sm font-bold text-min-navy mt-0.5">${esc(m.municipio)}</p></div>
         </div>
         <div class="p-3.5 rounded-xl bg-min-light/50 border border-blue-100"><p class="text-[11px] font-bold uppercase text-min-blue">Justificación misional para participación</p><p class="text-xs sm:text-sm font-semibold text-slate-800 mt-1">${esc(m.justificacion)}</p></div>
-        ${m.conflicto ? `<div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80"><p class="text-[11px] font-bold uppercase text-slate-400">Conflicto a prevenir</p><p class="text-xs sm:text-sm font-medium text-slate-700 mt-1">${esc(m.conflicto)}</p></div>` : ''}
+        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2.5">
+          <p class="text-[11px] font-bold uppercase text-slate-400">Problemática o conflicto a prevenir</p>
+          <p class="text-xs sm:text-sm font-medium text-slate-700 leading-relaxed">${m.conflicto ? esc(m.conflicto) : '<span class="italic text-slate-400">Sin problemática registrada</span>'}</p>
+          ${m.conflictoCategories?.length ? `<div class="pt-1 flex flex-wrap gap-1.5">${m.conflictoCategories.map(cat => `
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${cat.badgeClass}">
+              <span class="w-1.5 h-1.5 rounded-full" style="background:${cat.color}"></span>${esc(cat.label)}
+            </span>`).join('')}</div>` : ''}
+        </div>
         <div class="grid grid-cols-2 gap-3">
           <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80"><p class="text-[11px] font-bold uppercase text-slate-400">Fecha inicio</p><p class="text-xs sm:text-sm font-bold text-slate-700 mt-0.5">${fmtDate(m.startDate)}</p></div>
           <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80"><p class="text-[11px] font-bold uppercase text-slate-400">Fecha fin</p><p class="text-xs sm:text-sm font-bold text-slate-700 mt-0.5">${fmtDate(m.endDate)}</p></div>
@@ -1596,13 +1713,13 @@
         return r;
       };
       return [h,
-        row('Mesa de Diálogo TEJ Alta Guajira','1. Prevención de conflictividad territorial','2025','La Guajira','Uribia, Maicao','Comunidades Wayúu, Alcaldía','MinEnergía, MinInterior, ANLA','Enel Green Power, SER Colombia','Acceso y uso de tierras eólicas','Asociación Autoridades Wayúu','Dialogar','31/12/2026'),
-        row('Mesa Minero Energética del Cesar','2. Transición Energética Justa','15/03/2025','Cesar','La Jagua de Ibirico, Becerril','Sindicatos, Alcaldías, Gobernación','MinEnergía, MinTrabajo, ANM','Drummond, ACM','Reconversión laboral minera','Red de Veedurías del Cesar','Actuar','30/06/2027'),
-        row('Espacio de Diálogo Bajo Cauca','1. Prevención de conflictividad territorial','2026','Antioquia','Caucasia, El Bagre','Mineros artesanales, Gobernación','MinEnergía, ANM, MinAmbiente','Mineros S.A.','Formalización minera artesanal','Mesa Minera Bajo Cauca','Reconocer','30/11/2026'),
-        row('Mesa Comunitaria Pacífico Energético','3. Fortalecimiento de control social','01/02/2025','Chocó','Quibdó','Consejos comunitarios, Alcaldía','MinEnergía, IPSE, SSPD','DISPAC','Cobertura eléctrica rural','COCOMACIA','Relacionar','15/09/2026'),
-        row('Mesa Departamental Sur de Bolívar','4. Seguimiento a compromisos previos','2026','Bolívar','','Pequeños mineros, Gobernación','MinEnergía, ANM, Defensoría','Gremio Minero Regional','Formalización minera artesanal','Asojuntas Sur de Bolívar','Cuidar','31/12/2027'),
-        row('Mesa Transición Justa Magdalena Medio','2. Transición Energética Justa','10/01/2026','Santander','Barrancabermeja','Juntas de Acción Comunal, Sindicatos','MinEnergía, ANH, ANLA','Ecopetrol, ACP','Pasivos ambientales hidrocarburos','Corporación Credhos','','30/12/2026'),
-        row('Mesa de Diálogo Piedemonte Llanero','1. Prevención de conflictividad territorial','01/05/2025','Casanare','Yopal, Tauramena','Líderes rurales, Alcaldía','MinEnergía, ANH, MinInterior','Ecopetrol, Parex','Inversión social obligatoria','Asojuntas Piedemonte','Dialogar','31/08/2026')
+        row('Mesa de Diálogo TEJ Alta Guajira','1. Prevención de conflictividad territorial','2025','La Guajira','Uribia, Maicao','Comunidades Wayúu, Alcaldía','MinEnergía, MinInterior, ANLA','Enel Green Power, SER Colombia','Calidad y acceso justo intercultural a la energía, inconformidades por tarifas y protección de fuentes hídricas','Asociación Autoridades Wayúu','Dialogar','31/12/2026'),
+        row('Mesa Minero Energética del Cesar','2. Transición Energética Justa','15/03/2025','Cesar','La Jagua de Ibirico, Becerril','Sindicatos, Alcaldías, Gobernación','MinEnergía, MinTrabajo, ANM','Drummond, ACM','Amenazas a la comunidad, calidad y continuidad del servicio de energía eléctrica, preocupación ambiental por la industria minera','Red de Veedurías del Cesar','Actuar','30/06/2027'),
+        row('Espacio de Diálogo Bajo Cauca','1. Prevención de conflictividad territorial','2026','Antioquia','Caucasia, El Bagre','Mineros artesanales, Gobernación','MinEnergía, ANM, MinAmbiente','Mineros S.A.','Paro por fallas en la calidad del servicio, altas tarifas por condición climática y ambiental','Mesa Minera Bajo Cauca','Reconocer','30/11/2026'),
+        row('Mesa Comunitaria Pacífico Energético','3. Fortalecimiento de control social','01/02/2025','Chocó','Quibdó','Consejos comunitarios, Alcaldía','MinEnergía, IPSE, SSPD','DISPAC','Zona PDET, falta de atención a la ciudadanía en sus reclamaciones y PQRS por fallas en zonas rurales','COCOMACIA','Relacionar','15/09/2026'),
+        row('Mesa Departamental Sur de Bolívar','4. Seguimiento a compromisos previos','2026','Bolívar','','Pequeños mineros, Gobernación','MinEnergía, ANM, Defensoría','Gremio Minero Regional','Movilización por fallas y calidad del servicio, costos en facturas y cambio de transformador sin autorización','Asojuntas Sur de Bolívar','Cuidar','31/12/2027'),
+        row('Mesa Transición Justa Magdalena Medio','2. Transición Energética Justa','10/01/2026','Santander','Barrancabermeja','Juntas de Acción Comunal, Sindicatos','MinEnergía, ANH, ANLA','Ecopetrol, ACP','Preocupación ambiental por la industria petrolera, presencia de metales en el servicio de agua y control social','Corporación Credhos','','30/12/2026'),
+        row('Mesa de Diálogo Piedemonte Llanero','1. Prevención de conflictividad territorial','01/05/2025','Casanare','Yopal, Tauramena','Líderes rurales, Alcaldía','MinEnergía, ANH, MinInterior','Ecopetrol, Parex','Cobro excesivo de energía eléctrica y manifestaciones para apoyo como autogeneradores','Asojuntas Piedemonte','Dialogar','31/08/2026')
       ];
     }
 
@@ -1620,20 +1737,30 @@
       $('filterSortByLag').addEventListener('change', e => { State.ertFilters.sortByLag = e.target.checked; renderKanban(); });
       $('btnViewDuplicates').addEventListener('click', openDuplicatesModal);
       $('btnClearJustificacion').addEventListener('click', () => { State.ertFilters.just = ''; renderJustificacionChart(); renderKanban(); });
+      const clearConflicto = () => { State.ertFilters.conflictoCategory = ''; renderConflictosChart(); renderKanban(); };
+      $('btnClearConflictoFilter').addEventListener('click', clearConflicto);
+      $('kanbanActiveConflictoChip').addEventListener('click', clearConflicto);
       $('btnClearFilters').addEventListener('click', () => {
-        State.ertFilters = { search: '', dept: '', just: '', onlyPending: false, hideEmptyCols: false, sortByLag: false };
+        State.ertFilters = { search: '', dept: '', just: '', conflictoCategory: '', onlyPending: false, hideEmptyCols: false, sortByLag: false };
         ['searchInput','deptFilter'].forEach(id => $(id).value = '');
         ['filterOnlyPending','filterHideEmptyCols','filterSortByLag'].forEach(id => $(id).checked = false);
-        renderJustificacionChart(); renderKanban();
+        renderJustificacionChart(); renderConflictosChart(); renderKanban();
       });
 
-      // Delegación unificada de clics (gráfico de tubo, tarjetas Kanban y filtros matriciales)
+      // Delegación unificada de clics (gráfico de tubo, problemáticas, tarjetas Kanban y filtros matriciales)
       document.addEventListener('click', e => {
         const justBtn = e.target.closest('[data-just]');
         if (justBtn) {
           const k = justBtn.dataset.just;
           State.ertFilters.just = State.ertFilters.just === k ? '' : k;
           renderJustificacionChart(); renderKanban();
+          return;
+        }
+        const confBtn = e.target.closest('[data-conflicto]');
+        if (confBtn) {
+          const k = confBtn.dataset.conflicto;
+          State.ertFilters.conflictoCategory = State.ertFilters.conflictoCategory === k ? '' : k;
+          renderConflictosChart(); renderKanban();
           return;
         }
         const mesaBtn = e.target.closest('[data-mesa-id]');
