@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Consulta Previa y Conflictividades · Tablero Integral</title>
+  <title>Conflictividades y Consulta Previa · Tablero Integral</title>
 
   <!-- Tipografía Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 
-  <!-- Tailwind CSS & Paleta Oficial (Proyectos y Conflictividades) -->
+  <!-- Tailwind CSS & Paleta Institucional Unificada -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -25,7 +25,7 @@
             },
             sand: { 50: '#FAF9F6', 100: '#F4F2EC', 200: '#EAE6DD', 300: '#DDD6C9' },
             ochre: { 400: '#C49246', 500: '#A87932', 600: '#8F6324' },
-            forest: { 600: '#2B7A56', 700: '#1E6243' }
+            forest: { 50: '#EDF7F2', 600: '#2B7A56', 700: '#1E6243' }
           }
         }
       }
@@ -43,8 +43,8 @@
     html { scroll-behavior: smooth; }
     body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background-color: #F5F7F8; color: #1E293B; }
 
-    /* Scrollbars estilizados en tono ocre/bronce */
-    .scroll-ochre::-webkit-scrollbar { width: 6px; height: 6px; }
+    /* Scrollbars institucionales en tono ocre/bronce */
+    .scroll-ochre::-webkit-scrollbar { width: 6px; height: 7px; }
     .scroll-ochre::-webkit-scrollbar-track { background: #ECEAE4; border-radius: 9999px; }
     .scroll-ochre::-webkit-scrollbar-thumb { background: #A87932; border-radius: 9999px; }
     .scroll-ochre::-webkit-scrollbar-thumb:hover { background: #8F6324; }
@@ -63,14 +63,41 @@
     .leaflet-control-zoom a { color: #0B556F !important; font-weight: 700 !important; }
     .leaflet-control-attribution { font-size: 10px !important; background: rgba(255, 255, 255, 0.78) !important; backdrop-filter: blur(4px); border-top-left-radius: 8px; }
 
+    /* Pulso de marcadores activos en el mapa */
     @keyframes pulseRing {
       0% { transform: scale(0.95); opacity: 0.85; }
       70%, 100% { transform: scale(1.65); opacity: 0; }
     }
     .marker-pulse-ring { animation: pulseRing 1.8s cubic-bezier(0.215, 0.61, 0.355, 1) infinite; }
 
+    /* Transiciones en filtros */
     .filter-pill { transition: all 0.18s cubic-bezier(0.4, 0, 0.2, 1); }
     .filter-pill:active { transform: scale(0.97); }
+
+    /* Etiquetas tipo post-it para Consulta Previa */
+    .postit-card {
+      position: relative;
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+    .postit-card:hover { transform: translateY(-3px); }
+    .postit-tape {
+      position: absolute; top: -8px; left: 50%; transform: translateX(-50%) rotate(-1.5deg);
+      width: 52px; height: 16px; border-radius: 4px;
+      background: rgba(250, 249, 246, 0.82); border: 1px solid rgba(168, 121, 50, 0.25);
+      box-shadow: 0 1px 2px rgba(8, 51, 68, 0.08); backdrop-filter: blur(2px); pointer-events: none;
+    }
+    .postit-tape-sm {
+      position: absolute; top: -6px; left: 50%; transform: translateX(-50%) rotate(-1.2deg);
+      width: 36px; height: 12px; border-radius: 3px;
+      background: rgba(250, 249, 246, 0.85); border: 1px solid rgba(11, 85, 111, 0.18);
+      box-shadow: 0 1px 2px rgba(8, 51, 68, 0.06); backdrop-filter: blur(2px); pointer-events: none;
+    }
+
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in { animation: fadeSlideUp 0.26s ease-out forwards; }
 
     @media print {
       .no-print { display: none !important; }
@@ -83,7 +110,7 @@
 <body id="appBody" class="min-h-screen flex flex-col bg-[#F5F7F8] text-slate-800 antialiased selection:bg-petrol-100 selection:text-petrol-900">
 
   <!-- ===================================================================== -->
-  <!-- BARRA DE NAVEGACIÓN SUPERIOR UNIFICADA                                -->
+  <!-- BARRA DE NAVEGACIÓN SUPERIOR UNIFICADA (3 SECCIONES)                  -->
   <!-- ===================================================================== -->
   <header class="sticky top-0 bg-white border-b border-[#DCE3E8] px-4 py-2.5 z-40 shadow-[0_1px_4px_rgba(11,85,111,0.05)] no-print">
     <div class="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-3">
@@ -96,23 +123,24 @@
         </div>
         <div class="min-w-0">
           <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-petrol-800 truncate">
-            CONSULTA PREVIA Y CONFLICTIVIDADES
+            CONFLICTIVIDADES Y CONSULTA PREVIA
           </h1>
           <p class="text-[11px] text-slate-500 truncate">
-            Seguimiento analítico y georreferenciado de comunidades, proyectos y tipologías
+            Seguimiento analítico, territorial y de etapas de consulta previa
           </p>
         </div>
       </div>
 
-      <!-- Selector de Secciones (Front vs Mapa Territorial) -->
-      <nav aria-label="Navegación de secciones" class="flex items-center bg-sand-100 p-1 rounded-full border border-sand-300">
-        <button id="tab-consulta" type="button" onclick="switchView('consulta')"
+      <!-- Selector de las 3 Secciones en orden: Conflictividades | Proyectos y Conflictividades | Consulta Previa -->
+      <nav aria-label="Navegación de secciones" class="flex items-center flex-wrap gap-1 bg-sand-100 p-1 rounded-2xl sm:rounded-full border border-sand-300">
+        <button id="tab-conflictividades" type="button" onclick="switchView('conflictividades')"
           class="px-3.5 py-1.5 rounded-full text-xs font-bold transition cursor-pointer flex items-center gap-1.5 bg-petrol-700 text-white shadow-sm">
           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
           </svg>
-          <span>Consulta Previa</span>
+          <span>Conflictividades</span>
         </button>
+
         <button id="tab-mapa" type="button" onclick="switchView('mapa')"
           class="px-3.5 py-1.5 rounded-full text-xs font-bold transition cursor-pointer flex items-center gap-1.5 text-petrol-800 hover:bg-white/80">
           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
@@ -120,9 +148,17 @@
           </svg>
           <span>Proyectos y Conflictividades</span>
         </button>
+
+        <button id="tab-consulta-previa" type="button" onclick="switchView('consulta-previa')"
+          class="px-3.5 py-1.5 rounded-full text-xs font-bold transition cursor-pointer flex items-center gap-1.5 text-petrol-800 hover:bg-white/80">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2" />
+          </svg>
+          <span>Consulta Previa</span>
+        </button>
       </nav>
 
-      <!-- Acciones Globales -->
+      <!-- Acción Global de Sincronización -->
       <div class="flex items-center gap-2">
         <button id="btn-reload" type="button" onclick="loadLiveData(true)"
           class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold text-petrol-800 bg-white border border-[#D4DDE4] hover:bg-petrol-50 hover:border-petrol-500 transition cursor-pointer"
@@ -137,7 +173,7 @@
     </div>
   </header>
 
-  <!-- Banner global de estado / respaldo (solo visible si ocurre error de red o modo demostración) -->
+  <!-- Banner global de estado / respaldo -->
   <div id="alertBanner" class="hidden max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-4 no-print">
     <div id="alertBannerBox" class="rounded-2xl border p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
       <div class="flex items-start gap-3">
@@ -152,10 +188,10 @@
   </div>
 
   <!-- ===================================================================== -->
-  <!-- VISTA 1 (FRONT PRINCIPAL): CONSULTA PREVIA Y CONFLICTIVIDADES         -->
+  <!-- SECCIÓN 1 (FRONT PRINCIPAL): CONFLICTIVIDADES                         -->
   <!-- ===================================================================== -->
-  <div id="view-consulta" class="flex-1 flex flex-col">
-    <!-- Hero Institucional con Paleta Petrol & Ochre -->
+  <div id="view-conflictividades" class="flex-1 flex flex-col">
+    <!-- Hero Institucional -->
     <div class="bg-gradient-to-r from-petrol-900 via-petrol-800 to-petrol-700 text-white border-b-4 border-ochre-500 relative overflow-hidden">
       <div class="absolute inset-0 opacity-10 pointer-events-none">
         <svg class="w-full h-full" preserveAspectRatio="none" viewBox="0 0 1440 200" fill="none">
@@ -168,19 +204,28 @@
             Panel Ejecutivo Principal
           </span>
           <h2 class="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight text-white">
-            CONSULTA PREVIA Y CONFLICTIVIDADES
+            CONFLICTIVIDADES
           </h2>
           <p class="text-xs sm:text-sm text-petrol-100 mt-1 max-w-2xl">
             Seguimiento analítico de proyectos asociados, comunidades con conflictos y distribución numérica de tipologías por año.
           </p>
         </div>
-        <button type="button" onclick="switchView('mapa')"
-          class="self-start sm:self-center inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-bold bg-ochre-500 hover:bg-ochre-600 text-white shadow-md transition cursor-pointer no-print shrink-0">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
-          </svg>
-          <span>Explorar Mapa Territorial</span>
-        </button>
+        <div class="flex flex-wrap items-center gap-2 no-print shrink-0">
+          <button type="button" onclick="switchView('mapa')"
+            class="inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-bold bg-ochre-500 hover:bg-ochre-600 text-white shadow-md transition cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
+            </svg>
+            <span>Mapa Territorial</span>
+          </button>
+          <button type="button" onclick="switchView('consulta-previa')"
+            class="inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-bold bg-white/15 hover:bg-white/25 text-white border border-white/25 shadow-sm transition cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7" />
+            </svg>
+            <span>Consulta Previa</span>
+          </button>
+        </div>
       </div>
     </div>
 
@@ -196,7 +241,7 @@
         </p>
       </div>
 
-      <!-- Contenido del Front Principal -->
+      <!-- Contenido Principal de Conflictividades -->
       <div id="dashboardContent" class="hidden space-y-8">
         <!-- Barra de Filtros por Año -->
         <section class="bg-white rounded-2xl border border-[#DCE3E8] shadow-sm p-4 sm:p-5 no-print">
@@ -220,7 +265,7 @@
           <div id="yearFilterPills" class="flex flex-wrap gap-2 mt-4"></div>
         </section>
 
-        <!-- 5 Tarjetas KPI Resumen Ejecutivo -->
+        <!-- 5 Tarjetas KPI -->
         <section aria-label="Indicadores Clave" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
           <div class="bg-white rounded-2xl border border-[#DCE3E8] shadow-sm p-5 border-l-4 border-l-petrol-700 flex flex-col justify-between">
             <div class="flex items-start justify-between gap-2">
@@ -254,7 +299,7 @@
                 <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Tipologías Diferentes</p>
                 <p id="kpiTotalTypologies" class="text-3xl font-extrabold text-forest-700 mt-1.5">0</p>
               </div>
-              <div class="w-10 h-10 rounded-xl bg-emerald-50 text-forest-600 flex items-center justify-center shrink-0">
+              <div class="w-10 h-10 rounded-xl bg-forest-50 text-forest-600 flex items-center justify-center shrink-0">
                 <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
               </div>
             </div>
@@ -288,7 +333,7 @@
           </div>
         </section>
 
-        <!-- Sección 1: Comunidades con Conflictos -->
+        <!-- Subsección 1: Comunidades con Conflictos -->
         <section id="sec-comunidades" class="bg-white rounded-2xl border border-[#DCE3E8] shadow-sm overflow-hidden print-break">
           <div class="bg-gradient-to-r from-petrol-900 to-petrol-700 px-5 sm:px-6 py-4 flex items-center justify-between gap-3 border-b-2 border-ochre-500">
             <div class="flex items-center gap-3">
@@ -310,7 +355,7 @@
           </div>
         </section>
 
-        <!-- Sección 2: Conflictos Asociados (Matriz Detallada) -->
+        <!-- Subsección 2: Conflictos Asociados -->
         <section id="sec-conflictos" class="bg-white rounded-2xl border border-[#DCE3E8] shadow-sm overflow-hidden print-break">
           <div class="bg-gradient-to-r from-petrol-900 via-petrol-800 to-petrol-600 px-5 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b-4 border-ochre-500">
             <div class="flex items-center gap-3">
@@ -331,7 +376,7 @@
               <div>
                 <div class="flex flex-wrap items-center gap-2.5">
                   <h3 class="text-sm font-bold text-petrol-800">Matriz Detallada: Tipología de Conflicto por Año</h3>
-                  <span id="matrixTypologyBadge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-forest-700 border border-emerald-200">
+                  <span id="matrixTypologyBadge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-forest-50 text-forest-700 border border-forest-600/25">
                     0 Tipologías Diferentes
                   </span>
                 </div>
@@ -352,20 +397,20 @@
       </div>
     </main>
 
-    <!-- Pie de página del Front -->
+    <!-- Pie de página -->
     <footer class="bg-petrol-900 text-petrol-100 mt-10 border-t-4 border-ochre-500">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs">
         <div class="flex items-center gap-2">
           <span class="w-2.5 h-2.5 rounded-full bg-ochre-500"></span>
           <span class="font-semibold text-white">Ministerio de Minas y Energía</span>
-          <span class="opacity-75">&middot; Tablero de Consulta Previa y Conflictividades</span>
+          <span class="opacity-75">&middot; Tablero de Conflictividades y Consulta Previa</span>
         </div>
       </div>
     </footer>
   </div>
 
   <!-- ===================================================================== -->
-  <!-- VISTA 2 (SECCIÓN TERRITORIAL): PROYECTOS Y CONFLICTIVIDADES · MAPA    -->
+  <!-- SECCIÓN 2: PROYECTOS Y CONFLICTIVIDADES (MAPA TERRITORIAL)            -->
   <!-- ===================================================================== -->
   <div id="view-mapa" class="hidden flex-1 flex flex-col min-h-0 overflow-visible lg:overflow-hidden">
     <!-- Sub-barra ejecutiva territorial + Limpiar filtros -->
@@ -438,7 +483,7 @@
 
     <!-- Cuerpo Matricial Central: Proyectos | Mapa | Comunidades -->
     <div class="flex-1 flex flex-col lg:flex-row min-h-0 overflow-visible lg:overflow-hidden">
-      <!-- Barra Lateral Izquierda: Proyectos -->
+      <!-- Lateral Izquierdo: Proyectos -->
       <aside aria-label="Filtro de Proyectos" class="order-2 lg:order-1 w-full lg:w-72 xl:w-80 bg-[#F7F7F5] border-t lg:border-t-0 lg:border-r border-[#DCE3E8] flex flex-col min-h-0 max-h-72 lg:max-h-none shrink-0">
         <div class="px-3.5 pt-3 pb-2.5 border-b border-[#E5E2DA] shrink-0">
           <div class="flex items-center justify-between gap-2 mb-2">
@@ -495,7 +540,7 @@
         </div>
       </section>
 
-      <!-- Barra Lateral Derecha: Comunidades -->
+      <!-- Lateral Derecho: Comunidades -->
       <aside aria-label="Filtro de Comunidades" class="order-3 w-full lg:w-72 xl:w-80 bg-[#F7F7F5] border-t lg:border-t-0 lg:border-l border-[#DCE3E8] flex flex-col min-h-0 max-h-72 lg:max-h-none shrink-0">
         <div class="px-3.5 pt-3 pb-2.5 border-b border-[#E5E2DA] shrink-0">
           <div class="flex items-center justify-between gap-2 mb-2">
@@ -541,7 +586,235 @@
   </div>
 
   <!-- ===================================================================== -->
-  <!-- MODAL DE DETALLE (COMUNIDADES POR AÑO) & TOASTS                       -->
+  <!-- SECCIÓN 3: CONSULTA PREVIA DE LA GUAJIRA (PALETA INSTITUCIONAL)       -->
+  <!-- ===================================================================== -->
+  <div id="view-consulta-previa" class="hidden flex-1 flex flex-col">
+    <!-- Hero Institucional de Consulta Previa -->
+    <div class="bg-gradient-to-r from-petrol-900 via-petrol-800 to-petrol-700 text-white border-b-4 border-ochre-500 relative overflow-hidden">
+      <div class="absolute inset-0 opacity-10 pointer-events-none">
+        <svg class="w-full h-full" preserveAspectRatio="none" viewBox="0 0 1440 200" fill="none">
+          <path d="M0 160L120 138C240 117 480 75 720 85C960 96 1200 160 1320 181L1440 200V0H0V160Z" fill="#C49246"/>
+        </svg>
+      </div>
+      <div class="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-5 relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-white/10 text-ochre-400 border border-ochre-500/40 mb-1.5">
+            La Guajira · Seguimiento por Etapas
+          </span>
+          <h2 class="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight text-white">
+            Consulta Previa de La Guajira
+          </h2>
+          <p class="text-xs sm:text-sm text-petrol-100 mt-1 max-w-2xl">
+            Seguimiento territorial de mesas, proyectos y avance por etapas de la consulta previa
+          </p>
+        </div>
+
+        <!-- Indicador de filtro de proyecto activo en el encabezado -->
+        <div id="cpActiveProjectHeaderBadge" class="hidden items-center gap-2 bg-white/15 backdrop-blur-sm border border-ochre-400/60 text-white text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-full self-start md:self-center">
+          <span class="w-2 h-2 rounded-full bg-ochre-400"></span>
+          <span id="cpActiveProjectHeaderText" class="max-w-[240px] truncate"></span>
+          <button id="cpClearProjectHeaderBtn" type="button" title="Ver todos los proyectos"
+            class="ml-1 p-0.5 rounded-full hover:bg-white/20 text-white transition cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <main class="flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-8">
+      <!-- Estado de Carga de Consulta Previa -->
+      <div id="cpLoadingState" class="bg-white border border-[#DCE3E8] rounded-2xl p-12 text-center shadow-sm space-y-4">
+        <div class="w-11 h-11 mx-auto rounded-full border-4 border-petrol-100 border-t-petrol-700 animate-spin"></div>
+        <div>
+          <p class="text-base font-semibold text-petrol-800">Cargando información de Consulta Previa...</p>
+          <p class="text-sm text-slate-500 mt-1">Procesando la hoja Estado de la Consulta</p>
+        </div>
+      </div>
+
+      <!-- Contenido Principal de Consulta Previa -->
+      <div id="cpDashboardContent" class="hidden space-y-8">
+        <!-- 1. Panorama General (Post-its) -->
+        <section aria-label="Resumen de consultas previas y porcentaje por etapas" class="space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2">
+            <div>
+              <h3 class="text-lg font-bold text-petrol-900 tracking-tight">Panorama general</h3>
+              <p id="cpPostitScopeText" class="text-xs sm:text-sm text-slate-500">
+                Total de consultas previas y proporción porcentual por etapa en La Guajira
+              </p>
+            </div>
+            <div id="cpPostitResetWrap" class="hidden">
+              <button id="cpResetFromPostitsBtn" type="button"
+                class="text-xs font-semibold text-ochre-600 hover:text-ochre-500 underline underline-offset-2 cursor-pointer">
+                Ver consolidado completo de La Guajira
+              </button>
+            </div>
+          </div>
+
+          <!-- Muro de Post-its: Principal destacado + Compactos por etapa -->
+          <div id="cpPostitGrid" class="flex flex-col lg:flex-row gap-4 pt-2 items-stretch"></div>
+        </section>
+
+        <!-- 2. Proyectos -->
+        <section aria-label="Proyectos de Consulta Previa" class="bg-white border border-[#DCE3E8] rounded-2xl shadow-sm p-5 sm:p-6 space-y-5">
+          <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+            <div class="flex items-center gap-3 flex-wrap">
+              <h3 class="text-xl font-bold text-petrol-900 tracking-tight">Proyectos</h3>
+              <span id="cpProjectsCountBadge" class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-petrol-50 text-petrol-800 border border-petrol-200">
+                0 proyectos
+              </span>
+              <span class="text-xs text-slate-500 hidden sm:inline">
+                Haz clic en un proyecto para ver sus comunidades por etapa abajo
+              </span>
+            </div>
+
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+              <div class="relative flex-1 sm:w-64">
+                <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 104.5 4.5a7.5 7.5 0 0012.15 12.15z" />
+                </svg>
+                <input id="cpProjectSearchInput" type="text" placeholder="Buscar proyecto..."
+                  class="w-full pl-9 pr-3 py-2 text-sm bg-sand-50 border border-[#D8E0E6] rounded-full focus:outline-none focus:ring-2 focus:ring-petrol-100 focus:border-petrol-600 transition" />
+              </div>
+
+              <div class="flex items-center gap-2">
+                <button id="cpAllProjectsBtn" type="button"
+                  class="px-3.5 py-2 rounded-full text-xs sm:text-sm font-semibold transition border cursor-pointer">
+                  Todos los proyectos
+                </button>
+                <button id="cpSortProjectsBtn" type="button" title="Cambiar orden de los proyectos"
+                  class="inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-xs sm:text-sm font-semibold bg-sand-50 hover:bg-sand-100 text-petrol-800 border border-[#D8E0E6] transition cursor-pointer">
+                  <svg class="w-4 h-4 text-ochre-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 4h13M3 8h9m-9 4h6m4 0l4-4m0 0l4 4m-4-4v12" />
+                  </svg>
+                  <span id="cpSortProjectsLabel">Por mesas</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div id="cpProjectsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 max-h-[340px] overflow-y-auto scroll-ochre pr-1"></div>
+
+          <div id="cpProjectsExpandWrap" class="hidden pt-1 flex justify-center">
+            <button id="cpToggleProjectsHeightBtn" type="button"
+              class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-semibold text-petrol-800 hover:bg-sand-200 bg-sand-100 border border-sand-300 transition cursor-pointer">
+              <span id="cpToggleProjectsHeightText">Expandir todos los proyectos</span>
+              <svg id="cpToggleProjectsHeightIcon" class="w-4 h-4 transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+              </svg>
+            </button>
+          </div>
+        </section>
+
+        <!-- 3. Etapas de la Consulta (Tablero Kanban E2 -> E9) -->
+        <section id="cpKanbanSection" aria-label="Etapas de la consulta" class="bg-white border border-[#DCE3E8] rounded-2xl shadow-sm p-5 sm:p-6 space-y-5">
+          <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+            <div class="space-y-1">
+              <div class="flex items-center gap-2.5 flex-wrap">
+                <h3 class="text-xl font-bold text-petrol-900 tracking-tight">Etapas de la consulta</h3>
+                <span id="cpKanbanStagesCountBadge" class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-petrol-50 text-petrol-800 border border-petrol-200">
+                  0 etapas activas
+                </span>
+                <span id="cpKanbanCommunitiesCountBadge" class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-sand-100 text-ochre-600 border border-sand-300">
+                  0 comunidades
+                </span>
+              </div>
+              <p id="cpKanbanContextSubtitle" class="text-xs sm:text-sm text-slate-500">
+                Mostrando únicamente las etapas con información registrada, ordenadas desde E2 hasta E9
+              </p>
+            </div>
+
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+              <div class="relative flex-1 sm:w-64">
+                <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 104.5 4.5a7.5 7.5 0 0012.15 12.15z" />
+                </svg>
+                <input id="cpCommunitySearchInput" type="text" placeholder="Buscar comunidad..."
+                  class="w-full pl-9 pr-8 py-2 text-sm bg-sand-50 border border-[#D8E0E6] rounded-full focus:outline-none focus:ring-2 focus:ring-petrol-100 focus:border-petrol-600 transition" />
+                <button id="cpClearCommunitySearchBtn" type="button" title="Limpiar búsqueda"
+                  class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-petrol-700 cursor-pointer">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                  </svg>
+                </button>
+              </div>
+
+              <div class="flex items-center gap-1.5 self-end sm:self-auto">
+                <button id="cpScrollKanbanLeft" type="button" title="Desplazar etapas a la izquierda"
+                  class="p-2 rounded-full bg-sand-100 hover:bg-sand-200 text-petrol-800 border border-sand-300 transition cursor-pointer">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" /></svg>
+                </button>
+                <button id="cpScrollKanbanRight" type="button" title="Desplazar etapas a la derecha"
+                  class="p-2 rounded-full bg-sand-100 hover:bg-sand-200 text-petrol-800 border border-sand-300 transition cursor-pointer">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Banner contextual del proyecto seleccionado -->
+          <div id="cpSelectedProjectBanner" class="hidden rounded-2xl bg-gradient-to-r from-petrol-50 via-sand-50 to-white border border-petrol-200 px-4 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div class="flex items-start sm:items-center gap-3">
+              <div class="w-9 h-9 rounded-xl bg-petrol-700 text-white flex items-center justify-center shrink-0 shadow-sm">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+                </svg>
+              </div>
+              <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="text-xs font-bold uppercase tracking-wider text-ochre-600">Proyecto seleccionado</span>
+                  <span id="cpBannerProjectCode" class="hidden text-[11px] font-bold px-2 py-0.5 rounded-full bg-white text-petrol-700 border border-petrol-200"></span>
+                </div>
+                <h4 id="cpBannerProjectName" class="text-base font-bold text-petrol-900"></h4>
+              </div>
+            </div>
+            <button id="cpClearProjectBannerBtn" type="button"
+              class="self-start sm:self-center inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white hover:bg-petrol-50 text-petrol-800 text-xs font-bold border border-petrol-200 transition shadow-sm cursor-pointer">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+              Mostrar todos los proyectos
+            </button>
+          </div>
+
+          <!-- Tablero Kanban horizontal -->
+          <div id="cpKanbanBoard" class="flex gap-4 overflow-x-auto pb-3 scroll-ochre items-stretch"></div>
+
+          <!-- Estado vacío -->
+          <div id="cpKanbanEmptyState" class="hidden py-12 text-center bg-sand-50 border border-dashed border-sand-300 rounded-2xl space-y-3">
+            <div class="w-12 h-12 mx-auto rounded-2xl bg-sand-200/80 flex items-center justify-center text-petrol-700">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+            </div>
+            <div>
+              <p class="text-sm font-semibold text-petrol-900">No se encontraron comunidades con los filtros aplicados</p>
+              <p class="text-xs text-slate-500 mt-1">Prueba cambiando el texto de búsqueda o seleccionando otro proyecto</p>
+            </div>
+            <button id="cpResetAllFiltersBtn" type="button"
+              class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-petrol-700 hover:bg-petrol-800 text-white text-xs font-bold transition cursor-pointer">
+              Restablecer filtros
+            </button>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- Pie de página -->
+    <footer class="bg-petrol-900 text-petrol-100 mt-10 border-t-4 border-ochre-500">
+      <div class="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs">
+        <div class="flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-ochre-500"></span>
+          <span class="font-semibold text-white">Ministerio de Minas y Energía</span>
+          <span class="opacity-75">&middot; Consulta Previa de La Guajira</span>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 1: LISTADO DE COMUNIDADES POR AÑO (CONFLICTIVIDADES)            -->
   <!-- ===================================================================== -->
   <div id="detailModal" class="fixed inset-0 z-[800] hidden items-center justify-center bg-petrol-900/60 backdrop-blur-sm p-4">
     <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[85vh] flex flex-col overflow-hidden border border-[#DCE3E8]">
@@ -564,10 +837,33 @@
     </div>
   </div>
 
+  <!-- ===================================================================== -->
+  <!-- MODAL 2: DETALLE DE MESA / COMUNIDAD (CONSULTA PREVIA)                -->
+  <!-- ===================================================================== -->
+  <div id="cpDetailModalBackdrop" class="hidden fixed inset-0 z-[800] bg-petrol-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-lg rounded-2xl shadow-2xl border border-[#DCE3E8] overflow-hidden animate-fade-in">
+      <div class="bg-petrol-800 text-white px-6 py-4 border-b-2 border-ochre-500 flex items-start justify-between gap-4">
+        <div class="space-y-1">
+          <span id="cpDetailModalStageBadge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold"></span>
+          <h3 id="cpDetailModalTitle" class="text-lg font-extrabold text-white leading-snug"></h3>
+          <p id="cpDetailModalSubtitle" class="text-xs text-petrol-100"></p>
+        </div>
+        <button id="cpCloseDetailModalBtn" type="button" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition cursor-pointer">✕</button>
+      </div>
+      <div id="cpDetailModalBody" class="px-6 py-5 max-h-[65vh] overflow-y-auto scroll-ochre space-y-2.5"></div>
+      <div class="px-6 py-3.5 bg-sand-50 border-t border-[#E5E2DA] flex justify-end">
+        <button id="cpCloseDetailModalFooterBtn" type="button" class="px-4 py-2 rounded-full bg-petrol-700 hover:bg-petrol-800 text-white text-xs font-bold transition cursor-pointer">
+          Cerrar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Notificaciones Toast -->
   <div id="toastContainer" class="fixed bottom-16 right-4 z-[900] flex flex-col gap-2 pointer-events-none no-print"></div>
 
   <!-- ===================================================================== -->
-  <!-- MOTOR UNIFICADO DE DATOS, GRÁFICOS, FILTROS MATRICIALES Y MAPA        -->
+  <!-- MOTOR UNIFICADO DE DATOS, GRÁFICOS, MAPA Y KANBAN DE CONSULTA PREVIA  -->
   <!-- ===================================================================== -->
   <script>
     if (typeof Chart !== 'undefined' && typeof ChartDataLabels !== 'undefined') {
@@ -575,12 +871,13 @@
     }
 
     // -------------------------------------------------------------------------
-    // 1. CONFIGURACIÓN, PALETA Y REFERENCIAS GEOGRÁFICAS
+    // 1. CONFIGURACIÓN, PALETA INSTITUCIONAL Y REFERENCIAS GEOGRÁFICAS
     // -------------------------------------------------------------------------
     const CONFIG = {
       xlsxUrl: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vT-D7aukUo7wQz5gijlXdy-DvQvxNO0pP8OQ8An-Yfi64RH7r-TXo_dEBjHYXrZDQ/pub?output=xlsx',
       csvUrl:  'https://docs.google.com/spreadsheets/d/e/2PACX-1vT-D7aukUo7wQz5gijlXdy-DvQvxNO0pP8OQ8An-Yfi64RH7r-TXo_dEBjHYXrZDQ/pub?output=csv',
-      targetSheet: 'Comunidades y Coordenadas'
+      conflictSheet: 'Comunidades y Coordenadas',
+      consultaSheet: 'Estado de la Consulta'
     };
 
     const PALETTE = {
@@ -591,6 +888,23 @@
         '#6D28D9', '#B45309', '#0F766E', '#BE123C', '#334155',
         '#136F8A', '#8F6324', '#1E6243', '#475569', '#0C4A6E'
       ]
+    };
+
+    // Paleta institucional progresiva para etapas de Consulta Previa (E2 -> E9)
+    const CP_STAGE_THEMES = {
+      1: { badgeSolid: 'bg-slate-600 text-white',    postitBg: 'bg-slate-50 border-slate-300/80',         colBg: 'bg-slate-50/80 border-slate-200',         colTop: 'border-t-slate-600',   accentText: 'text-slate-700',   ring: 'ring-slate-400' },
+      2: { badgeSolid: 'bg-petrol-500 text-white',   postitBg: 'bg-petrol-50 border-petrol-200',          colBg: 'bg-petrol-50/55 border-petrol-200',       colTop: 'border-t-petrol-500',  accentText: 'text-petrol-700',  ring: 'ring-petrol-500' },
+      3: { badgeSolid: 'bg-petrol-600 text-white',   postitBg: 'bg-petrol-50/90 border-petrol-200',       colBg: 'bg-petrol-50/65 border-petrol-200',       colTop: 'border-t-petrol-600',  accentText: 'text-petrol-800',  ring: 'ring-petrol-600' },
+      4: { badgeSolid: 'bg-petrol-700 text-white',   postitBg: 'bg-[#E6F1F6] border-petrol-200',          colBg: 'bg-[#ECF4F8] border-petrol-200',          colTop: 'border-t-petrol-700',  accentText: 'text-petrol-800',  ring: 'ring-petrol-700' },
+      5: { badgeSolid: 'bg-petrol-900 text-white',   postitBg: 'bg-[#E2EDF2] border-[#B5DAE6]',           colBg: 'bg-[#E8F0F4] border-[#C5DCE6]',           colTop: 'border-t-petrol-900',  accentText: 'text-petrol-900',  ring: 'ring-petrol-800' },
+      6: { badgeSolid: 'bg-ochre-400 text-white',    postitBg: 'bg-sand-50 border-sand-300',              colBg: 'bg-sand-50/90 border-sand-300',           colTop: 'border-t-ochre-400',   accentText: 'text-ochre-600',   ring: 'ring-ochre-400' },
+      7: { badgeSolid: 'bg-ochre-600 text-white',    postitBg: 'bg-sand-100 border-ochre-400/50',         colBg: 'bg-sand-100/80 border-sand-300',          colTop: 'border-t-ochre-600',   accentText: 'text-ochre-600',   ring: 'ring-ochre-500' },
+      8: { badgeSolid: 'bg-forest-600 text-white',   postitBg: 'bg-forest-50 border-forest-600/30',       colBg: 'bg-forest-50/70 border-forest-600/25',    colTop: 'border-t-forest-600',  accentText: 'text-forest-700',  ring: 'ring-forest-600' },
+      9: { badgeSolid: 'bg-forest-700 text-white',   postitBg: 'bg-[#E3F3EB] border-forest-700/35',       colBg: 'bg-[#EAF5EF] border-forest-700/30',       colTop: 'border-t-forest-700',  accentText: 'text-forest-700',  ring: 'ring-forest-700' }
+    };
+    const CP_FALLBACK_THEME = {
+      badgeSolid: 'bg-[#C05621] text-white', postitBg: 'bg-orange-50/80 border-orange-200',
+      colBg: 'bg-orange-50/45 border-orange-200', colTop: 'border-t-[#C05621]', accentText: 'text-[#9C4221]', ring: 'ring-[#C05621]'
     };
 
     const LA_GUAJIRA_GEOJSON = {
@@ -628,15 +942,15 @@
       [-72.20,12.32],[-71.70,12.56]
     ];
 
-    // Estado Unificado de la Aplicación
+    // Estado Global Unificado de las 3 Secciones
     const app = {
-      activeView: 'consulta',
+      activeView: 'conflictividades',
       loaded: false,
-      records: [],           // Registros unificados para ambas vistas
+      records: [],
       typologyColorMap: new Map(),
       estadoColorMap: new Map(),
 
-      // Estado Vista 1: Consulta Previa (Front)
+      // Sección 1: Conflictividades
       front: {
         allYears: [],
         selectedYears: new Set(),
@@ -644,7 +958,7 @@
         modalItems: []
       },
 
-      // Estado Vista 2: Proyectos y Conflictividades (Mapa)
+      // Sección 2: Proyectos y Conflictividades (Mapa)
       mapa: {
         initialized: false,
         universes: { empresas: [], proyectos: [], comunidades: [], tipologias: [], estados: [], anios: [] },
@@ -659,13 +973,26 @@
         activeBasemapIdx: 0,
         markersLayer: null,
         markerByKey: new Map()
+      },
+
+      // Sección 3: Consulta Previa (Hoja 2: Estado de la Consulta)
+      cp: {
+        loaded: false,
+        consultations: [],
+        projects: [],
+        selectedProjectKey: null,
+        highlightedStageKey: null,
+        projectSearch: '',
+        communitySearch: '',
+        projectSort: 'count',
+        projectsExpanded: false
       }
     };
 
     // -------------------------------------------------------------------------
-    // 2. UTILIDADES COMPARTIDAS (TEXTO, FECHAS, COORDENADAS, CSV Y UI)
+    // 2. UTILIDADES COMPARTIDAS
     // -------------------------------------------------------------------------
-    const cleanText = (v) => v == null ? '' : String(v).replace(/[\r\n\t]+/g, ' ').replace(/\s+/g, ' ').trim();
+    const cleanText = (v) => v == null ? '' : String(v).replace(/\u00A0/g, ' ').replace(/[\r\n\t]+/g, ' ').replace(/\s+/g, ' ').trim();
     const normalizeKey = (v) => cleanText(v).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
     const formatNumber = (n) => new Intl.NumberFormat('es-CO').format(Number(n) || 0);
     const escapeHtml = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
@@ -722,7 +1049,7 @@
 
     function isInsideColombia(lat, lng) {
       if (typeof lat !== 'number' || typeof lng !== 'number' || isNaN(lat) || isNaN(lng)) return false;
-      if (lat >= 12.45 && lat <= 13.45 && lng >= -81.82 && lng <= -81.30) return true; // San Andrés y Providencia
+      if (lat >= 12.45 && lat <= 13.45 && lng >= -81.82 && lng <= -81.30) return true;
       if (lat < -4.28 || lat > 12.56 || lng < -79.12 || lng > -66.80) return false;
       let inside = false;
       for (let i = 0, j = COLOMBIA_RING.length - 1; i < COLOMBIA_RING.length; j = i++) {
@@ -772,7 +1099,7 @@
       return rows;
     }
 
-    async function fetchWithTimeout(url, timeoutMs = 12000) {
+    async function fetchWithTimeout(url, timeoutMs = 13000) {
       const ctrl = new AbortController();
       const id = setTimeout(() => ctrl.abort(), timeoutMs);
       try {
@@ -837,22 +1164,24 @@
     }
 
     // -------------------------------------------------------------------------
-    // 3. NAVEGACIÓN ENTRE SECCIONES (CONSULTA PREVIA <-> MAPA TERRITORIAL)
+    // 3. NAVEGACIÓN ENTRE LAS 3 SECCIONES
     // -------------------------------------------------------------------------
     function switchView(view) {
       app.activeView = view;
-      const isMapa = view === 'mapa';
-      document.getElementById('view-consulta').classList.toggle('hidden', isMapa);
-      document.getElementById('view-mapa').classList.toggle('hidden', !isMapa);
+      const views = ['conflictividades', 'mapa', 'consulta-previa'];
+      const activeCls = 'px-3.5 py-1.5 rounded-full text-xs font-bold transition cursor-pointer flex items-center gap-1.5 bg-petrol-700 text-white shadow-sm';
+      const idleCls   = 'px-3.5 py-1.5 rounded-full text-xs font-bold transition cursor-pointer flex items-center gap-1.5 text-petrol-800 hover:bg-white/80';
 
+      views.forEach((v) => {
+        const isCurrent = v === view;
+        document.getElementById(`view-${v}`).classList.toggle('hidden', !isCurrent);
+        document.getElementById(`tab-${v}`).className = isCurrent ? activeCls : idleCls;
+      });
+
+      const isMapa = view === 'mapa';
       const body = document.getElementById('appBody');
       body.classList.toggle('lg:h-screen', isMapa);
       body.classList.toggle('lg:overflow-hidden', isMapa);
-
-      const activeCls = 'px-3.5 py-1.5 rounded-full text-xs font-bold transition cursor-pointer flex items-center gap-1.5 bg-petrol-700 text-white shadow-sm';
-      const idleCls   = 'px-3.5 py-1.5 rounded-full text-xs font-bold transition cursor-pointer flex items-center gap-1.5 text-petrol-800 hover:bg-white/80';
-      document.getElementById('tab-consulta').className = isMapa ? idleCls : activeCls;
-      document.getElementById('tab-mapa').className = isMapa ? activeCls : idleCls;
 
       if (isMapa) {
         if (!app.mapa.initialized) initMap();
@@ -862,16 +1191,16 @@
         }, 60);
       } else {
         window.scrollTo({ top: 0, behavior: 'instant' });
-        if (app.front.chart) app.front.chart.resize();
+        if (view === 'conflictividades' && app.front.chart) app.front.chart.resize();
       }
     }
 
     // -------------------------------------------------------------------------
-    // 4. CARGA Y PROCESAMIENTO UNIFICADO DE DATOS (GOOGLE SHEETS / LOCAL / DEMO)
+    // 4. CARGA UNIFICADA DE AMBAS HOJAS (CONFLICTIVIDADES + CONSULTA PREVIA)
     // -------------------------------------------------------------------------
-    function pickTargetSheet(workbook) {
+    function pickConflictSheet(workbook) {
       if (!workbook?.SheetNames?.length) return null;
-      const target = normalizeKey(CONFIG.targetSheet);
+      const target = normalizeKey(CONFIG.conflictSheet);
       const exact = workbook.SheetNames.find((n) => normalizeKey(n) === target)
         || workbook.SheetNames.find((n) => normalizeKey(n).includes('COMUNIDAD') && normalizeKey(n).includes('COORD'));
       if (exact) return workbook.Sheets[exact];
@@ -888,20 +1217,62 @@
       return best;
     }
 
-    function ingestMatrix(matrix) {
+    function pickConsultaSheet(workbook) {
+      const names = workbook?.SheetNames || [];
+      if (!names.length) return null;
+      const target = normalizeKey(CONFIG.consultaSheet);
+      const exact = names.find((n) => normalizeKey(n) === target)
+        || names.find((n) => { const k = normalizeKey(n); return k.includes('ESTADO') && k.includes('CONSULTA'); });
+      if (exact) return workbook.Sheets[exact];
+      return names.length >= 2 ? workbook.Sheets[names[1]] : null;
+    }
+
+    /** Propaga celdas combinadas (!merges) para no perder códigos o nombres de proyecto */
+    function sheetToMatrixWithMerges(worksheet) {
+      if (!worksheet || !worksheet['!ref']) return [];
+      const range = XLSX.utils.decode_range(worksheet['!ref']);
+      const merges = worksheet['!merges'] || [];
+      const matrix = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: '', blankrows: true });
+      merges.forEach((m) => {
+        const topRow = m.s.r - range.s.r, leftCol = m.s.c - range.s.c;
+        if (topRow < 0 || !matrix[topRow]) return;
+        const val = matrix[topRow][leftCol];
+        if (val === undefined || val === null || val === '') return;
+        for (let r = m.s.r - range.s.r; r <= m.e.r - range.s.r; r++) {
+          if (!matrix[r]) continue;
+          for (let c = m.s.c - range.s.c; c <= m.e.c - range.s.c; c++) {
+            if (matrix[r][c] === '' || matrix[r][c] === undefined || matrix[r][c] === null) matrix[r][c] = val;
+          }
+        }
+      });
+      return matrix;
+    }
+
+    function ingestWorkbook(workbook) {
+      const wsConflict = pickConflictSheet(workbook);
+      if (wsConflict) {
+        ingestConflictMatrix(XLSX.utils.sheet_to_json(wsConflict, { header: 1, defval: '', raw: true }));
+      }
+      const wsConsulta = pickConsultaSheet(workbook);
+      if (wsConsulta) {
+        ingestConsultaPreviaMatrix(sheetToMatrixWithMerges(wsConsulta));
+      } else {
+        ingestConsultaPreviaMatrix(getCpDemoMatrix());
+      }
+    }
+
+    function ingestConflictMatrix(matrix) {
       if (!Array.isArray(matrix) || !matrix.length) {
-        showToast('La hoja seleccionada no contiene datos.', 'warning');
+        showToast('La hoja de Conflictividades no contiene datos.', 'warning');
         return;
       }
 
-      // Detección inteligente de fila de encabezados
       let headerIdx = 0;
       for (let i = 0; i < Math.min(10, matrix.length); i++) {
         const row = matrix[i] || [];
         const txt = row.map(normalizeKey).join(' ');
         if (/COMUNIDAD|PROYECTO|EMPRESA|TIPOLOG|LATITUD/.test(txt) || row.filter((c) => cleanText(c)).length >= 2) {
-          headerIdx = i;
-          break;
+          headerIdx = i; break;
         }
       }
       const headerRow = matrix[headerIdx] || [];
@@ -909,21 +1280,19 @@
       const colBIsLonHint = (hB.includes('LON') || hB.includes('ESTE') || hB === 'X') && (hC.includes('LAT') || hC.includes('NORTE') || hC === 'Y');
       const startIdx = extractYear(headerRow[6]) ? headerIdx : headerIdx + 1;
 
-      const records = [];
-      const yearsValidSet = new Set();
-      const typFreq = new Map();
+      const records = [], yearsValidSet = new Set(), typFreq = new Map();
 
       for (let i = startIdx; i < matrix.length; i++) {
         const row = matrix[i] || [];
         const comunidadRaw = cleanText(row[0]);
         const rawCoordB = cleanText(row[1]);
         const rawCoordC = cleanText(row[2]);
-        const proyectoFront = cleanText(row[3]);  // Col D (Consulta Previa)
-        const proyectoMapaRaw = cleanText(row[4]); // Col E (Proyectos y Conflictividades)
-        const empresaRaw = cleanText(row[5]);      // Col F
-        const anioValid = extractYear(row[6]);     // Col G
-        const tipologiaRaw = cleanText(row[7]);    // Col H
-        const estadoRaw = cleanText(row[9]);       // Col J
+        const proyectoFront = cleanText(row[3]);
+        const proyectoMapaRaw = cleanText(row[4]);
+        const empresaRaw = cleanText(row[5]);
+        const anioValid = extractYear(row[6]);
+        const tipologiaRaw = cleanText(row[7]);
+        const estadoRaw = cleanText(row[9]);
 
         if (!comunidadRaw && !proyectoFront && !proyectoMapaRaw && !empresaRaw && !anioValid && !tipologiaRaw && !estadoRaw) continue;
 
@@ -940,13 +1309,9 @@
         if (tipKey) typFreq.set(tipKey, (typFreq.get(tipKey) || 0) + 1);
 
         records.push({
-          // Campos Front (Consulta Previa)
           comunidadRaw, comunidadRawKey: normalizeKey(comunidadRaw),
           proyectoFront, proyectoFrontKey: normalizeKey(proyectoFront),
-          anioValid,
-          tipologiaRaw, tipologiaRawKey: tipKey,
-
-          // Campos Mapa (Proyectos y Conflictividades)
+          anioValid, tipologiaRaw, tipologiaRawKey: tipKey,
           comunidad: comunidadMapa, comunidadKey: normalizeKey(comunidadMapa),
           rawCoordB, rawCoordC, hasValidCoord: geo.valid, lat: geo.lat, lng: geo.lng, coordReason: geo.reason,
           proyecto: proyectoMapa, proyectoKey: normalizeKey(proyectoMapa),
@@ -959,12 +1324,9 @@
 
       app.records = records;
       app.loaded = true;
-
-      // Inicializar años del Front
       app.front.allYears = [...yearsValidSet].sort((a, b) => Number(a) - Number(b));
       app.front.selectedYears = new Set(app.front.allYears);
 
-      // Construir universos únicos para el Mapa
       const dims = { empresas: new Map(), proyectos: new Map(), comunidades: new Map(), tipologias: new Map(), estados: new Map(), anios: new Map() };
       for (const r of records) {
         if (!dims.empresas.has(r.empresaKey)) dims.empresas.set(r.empresaKey, r.empresa);
@@ -981,15 +1343,14 @@
         if (!isNaN(na) && !isNaN(nb)) return na - nb;
         return !isNaN(na) ? -1 : !isNaN(nb) ? 1 : sortAlpha(a, b);
       };
-
       for (const [k, map] of Object.entries(dims)) {
         app.mapa.universes[k] = [...map.entries()].map(([key, label]) => ({ key, label })).sort(k === 'anios' ? sortYears : sortAlpha);
       }
 
-      // Paleta consistente de tipologías (ordenada por frecuencia para colores principales) y estados
       app.typologyColorMap.clear();
-      const sortedTyp = [...app.mapa.universes.tipologias].sort((a, b) => (typFreq.get(b.key) || 0) - (typFreq.get(a.key) || 0));
-      sortedTyp.forEach((t, idx) => app.typologyColorMap.set(t.key, PALETTE.typologies[idx % PALETTE.typologies.length]));
+      [...app.mapa.universes.tipologias]
+        .sort((a, b) => (typFreq.get(b.key) || 0) - (typFreq.get(a.key) || 0))
+        .forEach((t, idx) => app.typologyColorMap.set(t.key, PALETTE.typologies[idx % PALETTE.typologies.length]));
 
       app.estadoColorMap.clear();
       app.mapa.universes.estados.forEach((e, idx) => app.estadoColorMap.set(e.key, getEstadoColor(e.label, idx)));
@@ -1011,35 +1372,39 @@
       if (!isManual) {
         document.getElementById('loadingOverlay').classList.remove('hidden');
         document.getElementById('dashboardContent').classList.add('hidden');
+        document.getElementById('cpLoadingState').classList.remove('hidden');
+        document.getElementById('cpDashboardContent').classList.add('hidden');
       }
       if (app.activeView === 'mapa') document.getElementById('map-loading-overlay').classList.remove('hidden');
 
       const stepEl = document.getElementById('loadingStepText');
+      // Priorizar XLSX (directo y proxy) para leer simultáneamente ambas hojas del libro
       const attempts = [
         { name: 'Cargando fuente de datos principal', type: 'xlsx', url: CONFIG.xlsxUrl },
-        { name: 'Cargando formato alternativo', type: 'csv', url: CONFIG.csvUrl },
         { name: 'Conectando por ruta segura', type: 'xlsx', url: `https://corsproxy.io/?${encodeURIComponent(CONFIG.xlsxUrl)}` },
+        { name: 'Cargando formato alternativo', type: 'csv', url: CONFIG.csvUrl },
         { name: 'Conectando por ruta alternativa', type: 'csv', url: `https://api.allorigins.win/raw?url=${encodeURIComponent(CONFIG.csvUrl)}` }
       ];
 
       for (const att of attempts) {
         try {
           if (stepEl) stepEl.textContent = `${att.name}...`;
-          const res = await fetchWithTimeout(att.url, 12000);
+          const res = await fetchWithTimeout(att.url, 13000);
           if (att.type === 'xlsx') {
             const buf = await res.arrayBuffer();
             if (!buf || buf.byteLength < 100) throw new Error('XLSX vacío');
             const wb = XLSX.read(buf, { type: 'array', cellDates: false });
-            const ws = pickTargetSheet(wb);
-            if (!ws) throw new Error('Sin hojas');
-            ingestMatrix(XLSX.utils.sheet_to_json(ws, { header: 1, defval: '', raw: true }));
+            if (!wb.SheetNames?.length) throw new Error('Sin hojas');
+            ingestWorkbook(wb);
           } else {
             const txt = await res.text();
             if (!txt || txt.trim().length < 20 || txt.trim().startsWith('<!DOCTYPE')) throw new Error('CSV inválido');
-            ingestMatrix(parseCSVToMatrix(txt));
+            ingestConflictMatrix(parseCSVToMatrix(txt));
+            // El enlace CSV solo expone la hoja 1; cargar respaldo demostrativo para hoja 2
+            if (!app.cp.loaded) ingestConsultaPreviaMatrix(getCpDemoMatrix());
           }
           reloadIcon?.classList.remove('animate-spin');
-          if (isManual) showToast(`Datos actualizados: ${formatNumber(app.records.length)} registros sincronizados.`, 'success');
+          if (isManual) showToast(`Datos actualizados (${formatNumber(app.records.length)} conflictos · ${formatNumber(app.cp.consultations.length)} consultas previas).`, 'success');
           return;
         } catch (err) {
           console.warn(`Intento fallido [${att.name}]:`, err.message);
@@ -1049,11 +1414,12 @@
       reloadIcon?.classList.remove('animate-spin');
       document.getElementById('loadingOverlay').classList.add('hidden');
       document.getElementById('map-loading-overlay').classList.add('hidden');
+      document.getElementById('cpLoadingState').classList.add('hidden');
 
       showAlertBanner({
         type: 'warning',
         title: 'No fue posible descargar automáticamente el archivo en este entorno',
-        message: 'La red o el navegador restringieron el acceso directo al enlace externo. Puede cargar su archivo local (.xlsx o .csv), reintentar o abrir la demostración.',
+        message: 'La red o el navegador restringieron el acceso directo al enlace externo. Puede cargar su archivo local (.xlsx o .csv), reintentar o abrir los datos de ejemplo.',
         actions: [
           { label: 'Reintentar conexión', primary: true, onClick: () => loadLiveData(false) },
           { label: 'Cargar archivo (.xlsx / .csv)', primary: false, onClick: () => document.getElementById('localFileInput').click() },
@@ -1070,11 +1436,12 @@
       reader.onload = (ev) => {
         try {
           hideAlertBanner();
-          if (isCSV) ingestMatrix(parseCSVToMatrix(ev.target.result));
-          else {
+          if (isCSV) {
+            ingestConflictMatrix(parseCSVToMatrix(ev.target.result));
+            if (!app.cp.loaded) ingestConsultaPreviaMatrix(getCpDemoMatrix());
+          } else {
             const wb = XLSX.read(new Uint8Array(ev.target.result), { type: 'array', cellDates: false });
-            const ws = pickTargetSheet(wb);
-            ingestMatrix(XLSX.utils.sheet_to_json(ws, { header: 1, defval: '', raw: true }));
+            ingestWorkbook(wb);
           }
           showToast(`Archivo "${file.name}" procesado exitosamente.`, 'success');
         } catch (err) {
@@ -1085,8 +1452,34 @@
       e.target.value = '';
     }
 
+    function getCpDemoMatrix() {
+      return [
+        ['Código', 'Proyecto', 'Empresa', 'Municipio', 'Comunidad', 'Pueblo', 'Etapa de la Consulta', 'Estado'],
+        ['PRJ-GUA-001', 'Parque Eólico Windpeshi', 'Enel Green Power', 'Uribia', 'Comunidad Wayuu Siapana', 'Wayuu', 'E7 - Protocolización', 'En curso'],
+        ['PRJ-GUA-001', 'Parque Eólico Windpeshi', 'Enel Green Power', 'Maicao', 'Comunidad Wayuu Kasichi', 'Wayuu', 'E8 - Seguimiento de Acuerdos', 'En curso'],
+        ['PRJ-GUA-001', 'Parque Eólico Windpeshi', 'Enel Green Power', 'Uribia', 'Comunidad Wayuu Media Luna', 'Wayuu', 'E6 - Formulación de Acuerdos', 'En curso'],
+        ['PRJ-GUA-001', 'Parque Eólico Windpeshi', 'Enel Green Power', 'Maicao', 'Comunidad Wayuu Paraguachón', 'Wayuu', 'E9 - Cierre', 'Finalizada'],
+        ['PRJ-GUA-002', 'Línea de Transmisión Colectora 500 kV', 'Grupo Energía Bogotá', 'Uribia', 'Comunidad Wayuu Cabo de la Vela', 'Wayuu', 'E5 - Análisis e Identificación de Impactos', 'En curso'],
+        ['PRJ-GUA-002', 'Línea de Transmisión Colectora 500 kV', 'Grupo Energía Bogotá', 'Manaure', 'Comunidad Wayuu Musichi', 'Wayuu', 'E6 - Formulación de Acuerdos', 'En curso'],
+        ['PRJ-GUA-002', 'Línea de Transmisión Colectora 500 kV', 'Grupo Energía Bogotá', 'Riohacha', 'Comunidad Wayuu Cucurumana', 'Wayuu', 'E7 - Protocolización', 'En curso'],
+        ['PRJ-GUA-002', 'Línea de Transmisión Colectora 500 kV', 'Grupo Energía Bogotá', 'Uribia', 'Comunidad Wayuu Jepírachi', 'Wayuu', 'E8 - Seguimiento de Acuerdos', 'En curso'],
+        ['PRJ-GUA-002', 'Línea de Transmisión Colectora 500 kV', 'Grupo Energía Bogotá', 'Albania', 'Comunidad Wayuu Campo Alegre', 'Wayuu', 'E3 - Preconsulta', 'En curso'],
+        ['PRJ-GUA-003', 'Parque Eólico Alpha y Beta', 'EDPR Colombia', 'Maicao', 'Comunidad Wayuu Carraipía', 'Wayuu', 'E8 - Seguimiento de Acuerdos', 'En curso'],
+        ['PRJ-GUA-003', 'Parque Eólico Alpha y Beta', 'EDPR Colombia', 'Uribia', 'Comunidad Wayuu Nazareth', 'Wayuu', 'E7 - Protocolización', 'En curso'],
+        ['PRJ-GUA-003', 'Parque Eólico Alpha y Beta', 'EDPR Colombia', 'Maicao', 'Comunidad Wayuu Majayura', 'Wayuu', 'E9 - Cierre', 'Finalizada'],
+        ['PRJ-GUA-004', 'Parque Eólico Guajira I', 'Isagen', 'Uribia', 'Comunidad Wayuu Kasiwolin', 'Wayuu', 'E9 - Cierre', 'Finalizada'],
+        ['PRJ-GUA-004', 'Parque Eólico Guajira I', 'Isagen', 'Uribia', 'Comunidad Wayuu Arutkajui', 'Wayuu', 'E8 - Seguimiento de Acuerdos', 'En curso'],
+        ['PRJ-GUA-005', 'Parque Eólico Camelias', 'AES Colombia', 'Uribia', 'Comunidad Wayuu Wimpeshi', 'Wayuu', 'E2 - Coordinación y Preparación', 'En curso'],
+        ['PRJ-GUA-005', 'Parque Eólico Camelias', 'AES Colombia', 'Uribia', 'Comunidad Wayuu Flor de Paraíso', 'Wayuu', 'E4 - Apertura', 'En curso'],
+        ['PRJ-GUA-005', 'Parque Eólico Camelias', 'AES Colombia', 'Manaure', 'Comunidad Wayuu Pájaro', 'Wayuu', 'E5 - Análisis e Identificación de Impactos', 'En curso'],
+        ['PRJ-GUA-006', 'Parque Solar Puerta del Sol Norte', 'Celsia', 'Barrancas', 'Comunidad Wayuu Provincial', 'Wayuu', 'E2 - Coordinación y Preparación', 'En curso'],
+        ['PRJ-GUA-006', 'Parque Solar Puerta del Sol Norte', 'Celsia', 'Hatonuevo', 'Comunidad Wayuu Tamaquito II', 'Wayuu', 'E3 - Preconsulta', 'En curso'],
+        ['PRJ-GUA-006', 'Parque Solar Puerta del Sol Norte', 'Celsia', 'Distracción', 'Comunidad Wiwa Potrerito', 'Wiwa', 'E4 - Apertura', 'En curso']
+      ];
+    }
+
     function loadDemoDataset() {
-      const demo = [
+      const conflictDemo = [
         ['Comunidad', 'Latitud', 'Longitud', 'Proyecto Front', 'Proyecto Mapa', 'Empresa', 'Año', 'Tipología', 'Obs', 'Estado'],
         ['COMUNIDAD JEPÍRACHI', 12.2305, -72.0731, 'PARQUE EÓLICO JEPÍRACHI', 'PARQUE EÓLICO JEPÍRACHI', 'EPM', 2022, 'Territorial y linderos', '', 'En gestión'],
         ['COMUNIDAD KASIWOLIN', 12.2152, -72.0940, 'PARQUE EÓLICO JEPÍRACHI', 'PARQUE EÓLICO JEPÍRACHI', 'EPM', 2023, 'Compensación y beneficios', '', 'Resuelto'],
@@ -1099,11 +1492,12 @@
         ['COMUNIDAD PARASHÍ', 11.9810, -72.1820, 'PARQUE EÓLICO ALPHA', 'PARQUE EÓLICO ALPHA', 'EDPR', 2024, 'Consulta previa y acuerdos', '', 'Activo'],
         ['COMUNIDAD SIN COORDENADA DEMO', '', '', 'PARQUE EÓLICO BETA', 'PARQUE EÓLICO BETA', 'CELSIA', 2024, 'Ambiental y uso del suelo', '', 'Pendiente']
       ];
-      ingestMatrix(demo);
+      ingestConflictMatrix(conflictDemo);
+      ingestConsultaPreviaMatrix(getCpDemoMatrix());
       showAlertBanner({
         type: 'info',
         title: 'Visualizando datos de ejemplo',
-        message: 'Se muestran registros ilustrativos para validar ambas secciones. Cargue su archivo .xlsx real o reintente la conexión.',
+        message: 'Se muestran registros ilustrativos en las tres secciones. Cargue su archivo .xlsx real o reintente la conexión.',
         actions: [
           { label: 'Cargar archivo .xlsx real', primary: true, onClick: () => document.getElementById('localFileInput').click() },
           { label: 'Reintentar conexión', primary: false, onClick: () => loadLiveData(false) }
@@ -1112,7 +1506,7 @@
     }
 
     // -------------------------------------------------------------------------
-    // 5. VISTA 1 (FRONT): CONSULTA PREVIA Y CONFLICTIVIDADES
+    // 5. SECCIÓN 1 (FRONT): CONFLICTIVIDADES
     // -------------------------------------------------------------------------
     function renderFrontFilters() {
       const container = document.getElementById('yearFilterPills');
@@ -1167,7 +1561,6 @@
         }
       }
 
-      // KPIs
       document.getElementById('kpiTotalProjects').textContent = formatNumber(projects.size);
       document.getElementById('kpiTotalCommunities').textContent = formatNumber(communities.size);
       document.getElementById('kpiTotalTypologies').textContent = formatNumber(conflicts.size);
@@ -1181,7 +1574,7 @@
         document.getElementById('kpiYearSub').textContent = 'Sin vigencias seleccionadas';
       }
 
-      // Sección 1: Gráfico Comunidades por Año
+      // Gráfico de Comunidades por Año
       const counts = activeYears.map((y) => commByYear.get(y).size);
       if (app.front.chart) app.front.chart.destroy();
       const ctx = document.getElementById('communitiesChart').getContext('2d');
@@ -1237,7 +1630,7 @@
         }
       });
 
-      // Sección 2: Matriz de Tipologías x Año
+      // Matriz de Tipologías x Año
       const typList = [...conflicts.values()].sort((a, b) => b.total - a.total);
       document.getElementById('sec3TotalBadge').textContent = formatNumber(totalConflicts);
       document.getElementById('matrixTypologyBadge').textContent =
@@ -1292,7 +1685,6 @@
         </tr>`;
     }
 
-    // Modal de Detalle de Comunidades por Año
     function openDetailModal(kicker, title, items) {
       app.front.modalItems = items;
       document.getElementById('detailModalKicker').textContent = kicker;
@@ -1320,7 +1712,7 @@
     }
 
     // -------------------------------------------------------------------------
-    // 6. VISTA 2 (SECCIÓN TERRITORIAL): FILTROS MATRICIALES CRUZADOS Y MAPA
+    // 6. SECCIÓN 2: PROYECTOS Y CONFLICTIVIDADES (FILTROS CRUZADOS Y MAPA)
     // -------------------------------------------------------------------------
     function rowMatchesMapFilters(row, excludeDim = null) {
       const f = app.mapa.filters;
@@ -1370,7 +1762,6 @@
       showToast('Filtros restablecidos', 'info');
     }
 
-    // Renderizador compacto reutilizable para barras horizontales (Empresas, Tipologías, Estados)
     function renderHorizontalBar({ dim, keyField, barId, badgeId, clearId, emptyText, colorMap = null, warmBorder = false }) {
       const container = document.getElementById(barId);
       const counts = computeMapCounts(dim, keyField);
@@ -1502,8 +1893,6 @@
 
     function renderMapView(autoFit = false) {
       const filtered = app.records.filter((r) => rowMatchesMapFilters(r, null));
-
-      // Resumen territorial superior y botón limpiar
       document.getElementById('kpi-proyectos').textContent = new Set(filtered.map((r) => r.proyectoKey)).size;
       document.getElementById('kpi-comunidades').textContent = new Set(filtered.map((r) => r.comunidadKey)).size;
       const totalActive = Object.values(app.mapa.filters).reduce((acc, s) => acc + s.size, 0);
@@ -1520,9 +1909,6 @@
       renderMapMarkers(filtered, autoFit);
     }
 
-    // -------------------------------------------------------------------------
-    // 7. MOTOR GEOGRÁFICO LEAFLET (PROVEEDORES LIBRES + EXPORTACIÓN EXCEL)
-    // -------------------------------------------------------------------------
     function initMap() {
       if (app.mapa.initialized) return;
       app.mapa.initialized = true;
@@ -1724,9 +2110,411 @@
     }
 
     // -------------------------------------------------------------------------
-    // 8. INICIALIZACIÓN Y EVENTOS
+    // 7. SECCIÓN 3: CONSULTA PREVIA DE LA GUAJIRA (POST-ITS, PROYECTOS, KANBAN)
+    // -------------------------------------------------------------------------
+    function parseCpStageInfo(rawStage) {
+      const clean = cleanText(rawStage);
+      if (!clean) return { key: 'SIN_ETAPA', code: 'N/D', label: 'Sin etapa registrada', order: 999 };
+
+      let m = clean.match(/\bE\s*[-_.:]?\s*(\d{1,2})\b/i) || clean.match(/\bETAPA\s*[-_.:]?\s*(\d{1,2})\b/i);
+      let order = 999, code = '', label = clean;
+
+      if (m) {
+        order = parseInt(m[1], 10);
+        code = `E${order}`;
+        const stripped = clean.replace(m[0], '').replace(/^[\s\-–—:._/]+/, '').replace(/[\s\-–—:._/]+$/, '').trim();
+        label = stripped || `Etapa ${order}`;
+      } else {
+        const numPref = clean.match(/^(\d{1,2})\s*[-_.:]\s*(.+)$/);
+        if (numPref) { order = parseInt(numPref[1], 10); code = `E${order}`; label = numPref[2].trim(); }
+        else { code = clean.slice(0, 6).toUpperCase(); }
+      }
+      return { key: order !== 999 ? `E${order}` : normalizeKey(clean), code, label, order };
+    }
+
+    const getCpStageTheme = (order) => CP_STAGE_THEMES[order] || CP_FALLBACK_THEME;
+
+    /** Procesa la hoja "Estado de la Consulta" usando unicidad estricta: A + C + E + G + H */
+    function ingestConsultaPreviaMatrix(matrix) {
+      if (!Array.isArray(matrix) || matrix.length < 2) return;
+
+      // Detectar fila de encabezados
+      let headerIdx = 0;
+      const kw = /c[oó]digo|proyecto|comunidad|etapa|estado|municipio|empresa|titular|consulta|territorio/i;
+      for (let i = 0; i < Math.min(matrix.length, 6); i++) {
+        const row = matrix[i] || [];
+        if ([row[0], row[1], row[4], row[6]].filter((c) => kw.test(cleanText(c))).length >= 2) { headerIdx = i; break; }
+      }
+
+      const rawHeaders = (matrix[headerIdx] || []).map((h, idx) => cleanText(h) || `Campo ${idx + 1}`);
+      let locIdx = -1;
+      rawHeaders.forEach((h, idx) => {
+        if (![0, 1, 4, 6].includes(idx) && locIdx === -1 && /municip|ubicaci|localid|corregim|territor|vereda|resguardo/i.test(h)) locIdx = idx;
+      });
+
+      const uniqueMap = new Map(), stageBestLabel = new Map();
+
+      for (let r = headerIdx + 1; r < matrix.length; r++) {
+        const row = matrix[r];
+        if (!Array.isArray(row)) continue;
+
+        const projectCode = cleanText(row[0]);   // Col A
+        const projectName = cleanText(row[1]);   // Col B
+        const colC = cleanText(row[2]);          // Col C
+        const community = cleanText(row[4]);     // Col E
+        const stageRaw = cleanText(row[6]);      // Col G
+        const colH = cleanText(row[7]);          // Col H
+
+        if (!community || !stageRaw) continue;
+        if (/^total(\s+general)?$/i.test(projectCode) || /^total(\s+general)?$/i.test(projectName)) continue;
+
+        const st = parseCpStageInfo(stageRaw);
+        const prevBest = stageBestLabel.get(st.key);
+        if (!prevBest || st.label.length > prevBest.length) stageBestLabel.set(st.key, st.label);
+
+        const uniqueKey = [normalizeKey(projectCode), normalizeKey(colC), normalizeKey(community), normalizeKey(stageRaw), normalizeKey(colH)].join('||');
+        const extraFields = [];
+        for (let c = 0; c < Math.max(rawHeaders.length, row.length); c++) {
+          const val = cleanText(row[c]);
+          if (val) extraFields.push({ label: rawHeaders[c] || `Dato ${c + 1}`, value: val });
+        }
+
+        const location = locIdx >= 0 ? cleanText(row[locIdx]) : '';
+        const effProj = projectName || projectCode || 'Proyecto sin nombre';
+        const projectKey = normalizeKey(effProj);
+
+        if (!uniqueMap.has(uniqueKey)) {
+          uniqueMap.set(uniqueKey, {
+            id: `mesa_${uniqueMap.size + 1}`,
+            projectCode, projectName: effProj, projectKey,
+            community, location, stageRaw,
+            stageKey: st.key, stageCode: st.code, stageLabel: st.label, stageOrder: st.order,
+            extraFields
+          });
+        } else if (!uniqueMap.get(uniqueKey).location && location) {
+          uniqueMap.get(uniqueKey).location = location;
+        }
+      }
+
+      const consultations = [...uniqueMap.values()].map((item) => {
+        const best = stageBestLabel.get(item.stageKey);
+        if (best) item.stageLabel = best;
+        return item;
+      });
+
+      const projMap = new Map();
+      consultations.forEach((it) => {
+        let p = projMap.get(it.projectKey);
+        if (!p) {
+          p = { key: it.projectKey, name: it.projectName, codes: new Set(), count: 0, communities: new Set() };
+          projMap.set(it.projectKey, p);
+        }
+        if (it.projectCode) p.codes.add(it.projectCode);
+        p.count++;
+        p.communities.add(normalizeKey(it.community));
+      });
+
+      app.cp.consultations = consultations;
+      app.cp.projects = [...projMap.values()].map((p) => ({
+        key: p.key, name: p.name, codes: [...p.codes], count: p.count, uniqueCommunities: p.communities.size
+      }));
+      app.cp.loaded = true;
+
+      if (app.cp.selectedProjectKey && !app.cp.projects.some((p) => p.key === app.cp.selectedProjectKey)) {
+        app.cp.selectedProjectKey = null;
+      }
+      app.cp.highlightedStageKey = null;
+
+      document.getElementById('cpLoadingState').classList.add('hidden');
+      document.getElementById('cpDashboardContent').classList.remove('hidden');
+      renderCpAll();
+    }
+
+    function getCpScoped() {
+      return app.cp.selectedProjectKey
+        ? app.cp.consultations.filter((c) => c.projectKey === app.cp.selectedProjectKey)
+        : app.cp.consultations;
+    }
+
+    function groupCpByStage(items) {
+      const map = new Map();
+      items.forEach((it) => {
+        if (!map.has(it.stageKey)) map.set(it.stageKey, { key: it.stageKey, code: it.stageCode, label: it.stageLabel, order: it.stageOrder, items: [] });
+        map.get(it.stageKey).items.push(it);
+      });
+      const total = items.length;
+      return [...map.values()]
+        .filter((s) => s.items.length > 0)
+        .sort((a, b) => a.order !== b.order ? a.order - b.order : a.code.localeCompare(b.code, 'es'))
+        .map((s) => {
+          s.items.sort((a, b) => a.community.localeCompare(b.community, 'es'));
+          return { ...s, count: s.items.length, percentage: total > 0 ? (s.items.length / total) * 100 : 0 };
+        });
+    }
+
+    function renderCpPostits() {
+      const scoped = getCpScoped();
+      const selectedProj = app.cp.projects.find((p) => p.key === app.cp.selectedProjectKey);
+      const uniqueComm = new Set(scoped.map((c) => normalizeKey(c.community))).size;
+      const uniqueProj = new Set(scoped.map((c) => c.projectKey)).size;
+      const stages = groupCpByStage(scoped);
+
+      // Header badge del proyecto activo
+      const hBadge = document.getElementById('cpActiveProjectHeaderBadge');
+      if (selectedProj) {
+        document.getElementById('cpActiveProjectHeaderText').textContent = selectedProj.name;
+        hBadge.classList.remove('hidden'); hBadge.classList.add('inline-flex');
+        document.getElementById('cpPostitScopeText').textContent = `Indicadores filtrados para el proyecto: ${selectedProj.name}`;
+        document.getElementById('cpPostitResetWrap').classList.remove('hidden');
+      } else {
+        hBadge.classList.add('hidden'); hBadge.classList.remove('inline-flex');
+        document.getElementById('cpPostitScopeText').textContent = 'Total de consultas previas y proporción porcentual por etapa en La Guajira';
+        document.getElementById('cpPostitResetWrap').classList.add('hidden');
+      }
+
+      const mainTitle = selectedProj ? 'Consultas del proyecto' : 'Consultas previas en La Guajira';
+      const subFooter = selectedProj
+        ? `De ${formatNumber(app.cp.consultations.length)} totales en La Guajira`
+        : `${formatNumber(uniqueProj)} proyectos · ${formatNumber(uniqueComm)} comunidades`;
+
+      const mainPostit = `
+        <div class="postit-card lg:w-64 xl:w-72 shrink-0 rounded-2xl bg-gradient-to-br from-sand-50 via-sand-100 to-[#EFE6D4] border border-ochre-400/70 shadow-sm hover:shadow-md p-5 flex flex-col justify-between min-h-[152px]">
+          <div class="postit-tape"></div>
+          <div class="flex items-start justify-between gap-2 pt-1">
+            <span class="text-xs font-bold uppercase tracking-wider text-ochre-600 leading-snug">${escapeHtml(mainTitle)}</span>
+            <span class="w-8 h-8 rounded-xl bg-ochre-500/15 text-ochre-600 flex items-center justify-center shrink-0">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+              </svg>
+            </span>
+          </div>
+          <div class="my-3 text-4xl sm:text-5xl font-extrabold tracking-tight text-petrol-900 leading-none">
+            ${formatNumber(scoped.length)}
+          </div>
+          <div class="pt-2 border-t border-ochre-400/30 text-[11px] font-semibold text-ochre-600">
+            ${subFooter}
+          </div>
+        </div>`;
+
+      const stageCards = stages.map((st) => {
+        const th = getCpStageTheme(st.order);
+        const pctStr = st.percentage.toFixed(1).replace('.', ',');
+        const isHi = app.cp.highlightedStageKey === st.key;
+        return `
+          <button type="button" data-stage-jump="${escapeHtml(st.key)}"
+            class="postit-card text-left rounded-xl ${th.postitBg} border shadow-sm hover:shadow-md px-3.5 py-3 flex flex-col justify-between gap-2 min-h-[88px] cursor-pointer focus:outline-none ${isHi ? `ring-2 ${th.ring} shadow-md` : ''}"
+            title="Haz clic para ubicar la etapa ${escapeHtml(st.code)} en el tablero">
+            <div class="postit-tape-sm"></div>
+            <div class="flex items-center justify-between gap-2 pt-0.5">
+              <span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-extrabold ${th.badgeSolid} shadow-sm shrink-0">${escapeHtml(st.code)}</span>
+              <div class="flex items-baseline gap-1.5 whitespace-nowrap">
+                <span class="text-lg font-extrabold tracking-tight text-petrol-900 leading-none">${formatNumber(st.count)}</span>
+                <span class="text-xs font-bold ${th.accentText} bg-white/85 px-1.5 py-0.5 rounded-md border border-[#DCE3E8]">${pctStr}%</span>
+              </div>
+            </div>
+            <p class="text-xs font-semibold text-slate-700 leading-snug break-words" title="${escapeHtml(st.label)}">${escapeHtml(st.label)}</p>
+          </button>`;
+      }).join('');
+
+      document.getElementById('cpPostitGrid').innerHTML = `
+        ${mainPostit}
+        <div class="flex-1 min-w-0 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 content-start">
+          ${stageCards}
+        </div>`;
+    }
+
+    function renderCpProjects() {
+      const grid = document.getElementById('cpProjectsGrid');
+      const allBtn = document.getElementById('cpAllProjectsBtn');
+      const expandWrap = document.getElementById('cpProjectsExpandWrap');
+
+      allBtn.className = !app.cp.selectedProjectKey
+        ? 'px-3.5 py-2 rounded-full text-xs sm:text-sm font-bold transition border bg-petrol-700 text-white border-petrol-700 shadow-sm cursor-pointer'
+        : 'px-3.5 py-2 rounded-full text-xs sm:text-sm font-semibold transition border bg-white hover:bg-petrol-50 text-petrol-800 border-[#D8E0E6] cursor-pointer';
+
+      document.getElementById('cpSortProjectsLabel').textContent = app.cp.projectSort === 'count' ? 'Por mesas' : 'A - Z';
+
+      const q = normalizeKey(app.cp.projectSearch);
+      const filtered = app.cp.projects
+        .filter((p) => !q || normalizeKey(p.name).includes(q) || p.codes.some((c) => normalizeKey(c).includes(q)))
+        .sort((a, b) => app.cp.projectSort === 'alpha'
+          ? a.name.localeCompare(b.name, 'es')
+          : (b.count !== a.count ? b.count - a.count : a.name.localeCompare(b.name, 'es')));
+
+      document.getElementById('cpProjectsCountBadge').textContent =
+        filtered.length === app.cp.projects.length
+          ? `${formatNumber(app.cp.projects.length)} proyectos`
+          : `${formatNumber(filtered.length)} de ${formatNumber(app.cp.projects.length)} proyectos`;
+
+      if (filtered.length > 8) {
+        expandWrap.classList.remove('hidden');
+        grid.classList.toggle('max-h-[340px]', !app.cp.projectsExpanded);
+        grid.classList.toggle('overflow-y-auto', !app.cp.projectsExpanded);
+        document.getElementById('cpToggleProjectsHeightText').textContent = app.cp.projectsExpanded
+          ? 'Contraer lista de proyectos'
+          : `Expandir todos los proyectos (${filtered.length})`;
+        document.getElementById('cpToggleProjectsHeightIcon').classList.toggle('rotate-180', app.cp.projectsExpanded);
+      } else {
+        expandWrap.classList.add('hidden');
+        grid.classList.remove('max-h-[340px]', 'overflow-y-auto');
+      }
+
+      if (!filtered.length) {
+        grid.innerHTML = `<div class="col-span-full py-8 text-center text-sm text-slate-500 bg-sand-50 rounded-xl border border-dashed border-sand-300">No se encontraron proyectos que coincidan con "${escapeHtml(app.cp.projectSearch)}".</div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map((p) => {
+        const isSel = app.cp.selectedProjectKey === p.key;
+        const codeChip = p.codes.length
+          ? `<span class="inline-block text-[10px] font-bold px-2 py-0.5 rounded-md ${isSel ? 'bg-petrol-100 text-petrol-800 border border-petrol-200' : 'bg-sand-100 text-ochre-600 border border-sand-300'}">${escapeHtml(p.codes[0])}${p.codes.length > 1 ? ` +${p.codes.length - 1}` : ''}</span>`
+          : '';
+        return `
+          <button type="button" data-project-key="${escapeHtml(p.key)}"
+            class="group text-left rounded-2xl p-4 border transition flex flex-col justify-between gap-3 cursor-pointer focus:outline-none ${
+              isSel ? 'bg-petrol-50 border-petrol-700 ring-2 ring-petrol-700/20 shadow-sm'
+                    : 'bg-white hover:bg-sand-50 border-[#DCE3E8] hover:border-petrol-500 hover:shadow-sm'
+            }">
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5 flex-wrap">${codeChip}</div>
+                ${isSel
+                  ? '<span class="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide text-petrol-700 bg-white px-2 py-0.5 rounded-full border border-petrol-200 shrink-0"><span class="w-1.5 h-1.5 rounded-full bg-ochre-500"></span>Activo</span>'
+                  : '<svg class="w-4 h-4 text-slate-300 group-hover:text-petrol-600 transition shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>'}
+              </div>
+              <h4 class="text-sm font-bold leading-snug line-clamp-2 ${isSel ? 'text-petrol-900' : 'text-slate-900 group-hover:text-petrol-800'}" title="${escapeHtml(p.name)}">
+                ${escapeHtml(p.name)}
+              </h4>
+            </div>
+            <div class="pt-2.5 border-t ${isSel ? 'border-petrol-200' : 'border-slate-100'} flex items-center justify-between gap-2 text-xs">
+              <span class="inline-flex items-center gap-1.5 font-semibold ${isSel ? 'text-petrol-800' : 'text-slate-600'}">
+                <svg class="w-3.5 h-3.5 opacity-75" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+                ${formatNumber(p.uniqueCommunities)} ${p.uniqueCommunities === 1 ? 'comunidad' : 'comunidades'}
+              </span>
+              <span class="inline-flex items-center px-2.5 py-0.5 rounded-full font-bold ${isSel ? 'bg-petrol-700 text-white' : 'bg-sand-100 text-petrol-800 border border-sand-300 group-hover:bg-petrol-700 group-hover:text-white group-hover:border-petrol-700'} transition">
+                ${formatNumber(p.count)} ${p.count === 1 ? 'mesa' : 'mesas'}
+              </span>
+            </div>
+          </button>`;
+      }).join('');
+    }
+
+    function renderCpKanban() {
+      const board = document.getElementById('cpKanbanBoard');
+      const empty = document.getElementById('cpKanbanEmptyState');
+      const banner = document.getElementById('cpSelectedProjectBanner');
+      const selectedProj = app.cp.projects.find((p) => p.key === app.cp.selectedProjectKey);
+
+      if (selectedProj) {
+        document.getElementById('cpBannerProjectName').textContent = selectedProj.name;
+        const codeEl = document.getElementById('cpBannerProjectCode');
+        codeEl.textContent = selectedProj.codes.join(' · ');
+        codeEl.classList.toggle('hidden', !selectedProj.codes.length);
+        banner.classList.remove('hidden');
+        document.getElementById('cpKanbanContextSubtitle').textContent = `Comunidades asociadas a "${selectedProj.name}" ubicadas por etapa (solo etapas con información)`;
+      } else {
+        banner.classList.add('hidden');
+        document.getElementById('cpKanbanContextSubtitle').textContent = 'Mostrando únicamente las etapas con información registrada, ordenadas desde E2 hasta E9';
+      }
+
+      const q = normalizeKey(app.cp.communitySearch);
+      const filtered = getCpScoped().filter((it) => !q ||
+        normalizeKey(it.community).includes(q) || normalizeKey(it.location).includes(q) ||
+        normalizeKey(it.projectName).includes(q) || normalizeKey(it.stageLabel).includes(q)
+      );
+
+      const stages = groupCpByStage(filtered);
+      const uniqueComm = new Set(filtered.map((i) => normalizeKey(i.community))).size;
+      document.getElementById('cpKanbanStagesCountBadge').textContent = `${stages.length} ${stages.length === 1 ? 'etapa activa' : 'etapas activas'}`;
+      document.getElementById('cpKanbanCommunitiesCountBadge').textContent = `${formatNumber(uniqueComm)} ${uniqueComm === 1 ? 'comunidad' : 'comunidades'}`;
+
+      if (!stages.length) {
+        board.innerHTML = ''; board.classList.add('hidden'); empty.classList.remove('hidden');
+        return;
+      }
+      board.classList.remove('hidden'); empty.classList.add('hidden');
+
+      board.innerHTML = stages.map((st) => {
+        const th = getCpStageTheme(st.order);
+        const isHi = app.cp.highlightedStageKey === st.key;
+        const cardsHtml = st.items.map((it) => {
+          const loc = it.location
+            ? `<div class="flex items-center gap-1 text-[11px] text-slate-500 mt-1"><svg class="w-3 h-3 shrink-0 text-ochre-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" /><path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg><span class="truncate">${escapeHtml(it.location)}</span></div>`
+            : '';
+          const projLine = !selectedProj
+            ? `<div class="mt-2 pt-2 border-t border-slate-100 flex items-center justify-between gap-2 text-[11px] text-slate-500"><span class="truncate font-medium" title="${escapeHtml(it.projectName)}">${escapeHtml(it.projectName)}</span>${it.projectCode ? `<span class="shrink-0 font-bold text-ochre-600">${escapeHtml(it.projectCode)}</span>` : ''}</div>`
+            : '';
+          return `
+            <button type="button" data-consultation-id="${escapeHtml(it.id)}"
+              class="w-full text-left bg-white hover:bg-sand-50 border border-[#DCE3E8] hover:border-petrol-500 rounded-xl p-3 shadow-xs hover:shadow-sm transition cursor-pointer group focus:outline-none focus:ring-2 focus:ring-petrol-500/30">
+              <div class="flex items-start justify-between gap-2">
+                <h4 class="text-xs sm:text-[13px] font-bold text-petrol-900 group-hover:text-petrol-700 leading-snug break-words">${escapeHtml(it.community)}</h4>
+                <svg class="w-3.5 h-3.5 text-slate-300 group-hover:text-ochre-600 shrink-0 mt-0.5 transition" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+              </div>
+              ${loc}${projLine}
+            </button>`;
+        }).join('');
+
+        return `
+          <div data-kanban-stage="${escapeHtml(st.key)}"
+            class="w-[290px] sm:w-[310px] shrink-0 rounded-2xl border border-t-4 ${th.colBg} ${th.colTop} flex flex-col max-h-[600px] transition ${isHi ? `ring-2 ${th.ring} shadow-md` : 'shadow-xs'}">
+            <div class="p-3.5 border-b border-[#DCE3E8]/80 bg-white/80 rounded-t-xl space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-extrabold ${th.badgeSolid} shadow-xs">${escapeHtml(st.code)}</span>
+                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-white text-petrol-800 border border-[#DCE3E8]">${formatNumber(st.count)}</span>
+              </div>
+              <h4 class="text-xs sm:text-sm font-bold text-petrol-900 leading-snug" title="${escapeHtml(st.label)}">${escapeHtml(st.label)}</h4>
+            </div>
+            <div class="p-2.5 space-y-2 overflow-y-auto scroll-ochre flex-1">${cardsHtml}</div>
+          </div>`;
+      }).join('');
+    }
+
+    function renderCpAll() {
+      renderCpPostits();
+      renderCpProjects();
+      renderCpKanban();
+    }
+
+    function openCpDetailModal(id) {
+      const it = app.cp.consultations.find((c) => c.id === id);
+      if (!it) return;
+      const th = getCpStageTheme(it.stageOrder);
+      const badge = document.getElementById('cpDetailModalStageBadge');
+      badge.className = `inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold ${th.badgeSolid}`;
+      badge.textContent = `${it.stageCode} · ${it.stageLabel}`;
+      document.getElementById('cpDetailModalTitle').textContent = it.community;
+      document.getElementById('cpDetailModalSubtitle').textContent = it.projectCode ? `${it.projectName} (${it.projectCode})` : it.projectName;
+
+      document.getElementById('cpDetailModalBody').innerHTML = it.extraFields.length
+        ? it.extraFields.map((f) => `
+            <div class="bg-sand-50 border border-[#E5E2DA] rounded-xl px-3.5 py-2.5">
+              <div class="text-[11px] font-bold uppercase tracking-wide text-ochre-600">${escapeHtml(f.label)}</div>
+              <div class="text-sm font-semibold text-petrol-900 mt-0.5 break-words">${escapeHtml(f.value)}</div>
+            </div>`).join('')
+        : '<p class="text-sm text-slate-500">No hay información adicional registrada para esta mesa.</p>';
+
+      document.getElementById('cpDetailModalBackdrop').classList.remove('hidden');
+    }
+
+    const closeCpDetailModal = () => document.getElementById('cpDetailModalBackdrop').classList.add('hidden');
+
+    function clearCpProjectSelection() {
+      if (!app.cp.selectedProjectKey) return;
+      app.cp.selectedProjectKey = null;
+      app.cp.highlightedStageKey = null;
+      renderCpAll();
+    }
+
+    // -------------------------------------------------------------------------
+    // 8. INICIALIZACIÓN Y REGISTRO DE EVENTOS
     // -------------------------------------------------------------------------
     document.addEventListener('DOMContentLoaded', () => {
+      // Carga local y filtro Conflictividades
       document.getElementById('localFileInput').addEventListener('change', handleLocalFileUpload);
       document.getElementById('btnResetFilters').addEventListener('click', () => {
         app.front.selectedYears = new Set(app.front.allYears);
@@ -1734,6 +2522,7 @@
         renderFrontDashboard();
       });
 
+      // Modal 1 (Conflictividades)
       document.getElementById('closeDetailModal').addEventListener('click', closeDetailModal);
       document.getElementById('closeDetailModalBtn').addEventListener('click', closeDetailModal);
       document.getElementById('detailModal').addEventListener('click', (e) => { if (e.target.id === 'detailModal') closeDetailModal(); });
@@ -1741,7 +2530,72 @@
         const q = normalizeKey(e.target.value);
         renderDetailModalList(app.front.modalItems.filter((it) => normalizeKey(it).includes(q)));
       });
-      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeDetailModal(); });
+
+      // Eventos Sección 3 (Consulta Previa)
+      ['cpClearProjectHeaderBtn', 'cpResetFromPostitsBtn', 'cpAllProjectsBtn', 'cpClearProjectBannerBtn']
+        .forEach((id) => document.getElementById(id).addEventListener('click', clearCpProjectSelection));
+
+      document.getElementById('cpPostitGrid').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-stage-jump]');
+        if (!btn) return;
+        const key = btn.getAttribute('data-stage-jump');
+        app.cp.highlightedStageKey = app.cp.highlightedStageKey === key ? null : key;
+        renderCpPostits();
+        renderCpKanban();
+        if (app.cp.highlightedStageKey) {
+          document.querySelector(`[data-kanban-stage="${CSS.escape(key)}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+        }
+      });
+
+      document.getElementById('cpProjectsGrid').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-project-key]');
+        if (!btn) return;
+        const key = btn.getAttribute('data-project-key');
+        app.cp.selectedProjectKey = app.cp.selectedProjectKey === key ? null : key;
+        app.cp.highlightedStageKey = null;
+        renderCpAll();
+        if (app.cp.selectedProjectKey) {
+          document.getElementById('cpKanbanSection')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+      });
+
+      document.getElementById('cpProjectSearchInput').addEventListener('input', (e) => { app.cp.projectSearch = e.target.value || ''; renderCpProjects(); });
+      document.getElementById('cpSortProjectsBtn').addEventListener('click', () => { app.cp.projectSort = app.cp.projectSort === 'count' ? 'alpha' : 'count'; renderCpProjects(); });
+      document.getElementById('cpToggleProjectsHeightBtn').addEventListener('click', () => { app.cp.projectsExpanded = !app.cp.projectsExpanded; renderCpProjects(); });
+
+      const cpCommInput = document.getElementById('cpCommunitySearchInput');
+      const cpClearComm = document.getElementById('cpClearCommunitySearchBtn');
+      cpCommInput.addEventListener('input', (e) => {
+        app.cp.communitySearch = e.target.value || '';
+        cpClearComm.classList.toggle('hidden', !app.cp.communitySearch);
+        renderCpKanban();
+      });
+      cpClearComm.addEventListener('click', () => {
+        app.cp.communitySearch = ''; cpCommInput.value = ''; cpClearComm.classList.add('hidden');
+        renderCpKanban();
+      });
+
+      document.getElementById('cpResetAllFiltersBtn').addEventListener('click', () => {
+        app.cp.selectedProjectKey = null; app.cp.highlightedStageKey = null;
+        app.cp.communitySearch = ''; app.cp.projectSearch = '';
+        cpCommInput.value = ''; document.getElementById('cpProjectSearchInput').value = '';
+        cpClearComm.classList.add('hidden');
+        renderCpAll();
+      });
+
+      const cpBoard = document.getElementById('cpKanbanBoard');
+      document.getElementById('cpScrollKanbanLeft').addEventListener('click', () => cpBoard.scrollBy({ left: -340, behavior: 'smooth' }));
+      document.getElementById('cpScrollKanbanRight').addEventListener('click', () => cpBoard.scrollBy({ left: 340, behavior: 'smooth' }));
+      cpBoard.addEventListener('click', (e) => {
+        const card = e.target.closest('[data-consultation-id]');
+        if (card) openCpDetailModal(card.getAttribute('data-consultation-id'));
+      });
+
+      // Modal 2 (Consulta Previa) y globales
+      document.getElementById('cpCloseDetailModalBtn').addEventListener('click', closeCpDetailModal);
+      document.getElementById('cpCloseDetailModalFooterBtn').addEventListener('click', closeCpDetailModal);
+      document.getElementById('cpDetailModalBackdrop').addEventListener('click', (e) => { if (e.target === e.currentTarget) closeCpDetailModal(); });
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeDetailModal(); closeCpDetailModal(); } });
       window.addEventListener('resize', () => { if (app.activeView === 'mapa') app.mapa.map?.invalidateSize(); });
 
       loadLiveData(false);
