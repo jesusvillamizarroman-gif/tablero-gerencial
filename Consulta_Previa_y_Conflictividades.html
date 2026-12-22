@@ -158,18 +158,8 @@
         </button>
       </nav>
 
-      <!-- Acción Global de Sincronización -->
-      <div class="flex items-center gap-2">
-        <button id="btn-reload" type="button" onclick="loadLiveData(true)"
-          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold text-petrol-800 bg-white border border-[#D4DDE4] hover:bg-petrol-50 hover:border-petrol-500 transition cursor-pointer"
-          title="Sincronizar información en vivo">
-          <svg id="reload-icon" class="w-3.5 h-3.5 text-petrol-600" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-          </svg>
-          <span class="hidden sm:inline">Actualizar</span>
-        </button>
-        <input id="localFileInput" type="file" accept=".xlsx,.xls,.csv" class="hidden" />
-      </div>
+      <!-- Entrada oculta de respaldo únicamente en caso de error de red -->
+      <input id="localFileInput" type="file" accept=".xlsx,.xls,.csv" class="hidden" />
     </div>
   </header>
 
@@ -210,22 +200,6 @@
             Seguimiento analítico de proyectos asociados, comunidades con conflictos y distribución numérica de tipologías por año.
           </p>
         </div>
-        <div class="flex flex-wrap items-center gap-2 no-print shrink-0">
-          <button type="button" onclick="switchView('mapa')"
-            class="inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-bold bg-ochre-500 hover:bg-ochre-600 text-white shadow-md transition cursor-pointer">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
-            </svg>
-            <span>Mapa Territorial</span>
-          </button>
-          <button type="button" onclick="switchView('consulta-previa')"
-            class="inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-bold bg-white/15 hover:bg-white/25 text-white border border-white/25 shadow-sm transition cursor-pointer">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7" />
-            </svg>
-            <span>Consulta Previa</span>
-          </button>
-        </div>
       </div>
     </div>
 
@@ -254,13 +228,18 @@
               </div>
               <div>
                 <h3 class="text-sm font-bold text-petrol-800">Filtro de Vigencia por Año</h3>
-                <p class="text-xs text-slate-500">Seleccione uno o varios años para focalizar la información del tablero.</p>
+                <p class="text-xs text-slate-500">Haga clic en un año para filtrar los indicadores y gráficos; puede seleccionar uno o varios años.</p>
               </div>
             </div>
-            <button id="btnResetFilters" type="button"
-              class="self-start md:self-auto px-3.5 py-1.5 rounded-full text-xs font-semibold bg-sand-100 hover:bg-sand-200 text-petrol-800 border border-sand-300 transition cursor-pointer">
-              Mostrar todos los años
-            </button>
+            <div class="flex flex-wrap items-center gap-2 self-start md:self-auto">
+              <span id="activeYearFilterBadge" class="px-3 py-1 rounded-full text-xs font-bold bg-petrol-50 text-petrol-800 border border-petrol-200">
+                Mostrando: Todos los años
+              </span>
+              <button id="btnResetFilters" type="button"
+                class="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-sand-100 hover:bg-sand-200 text-petrol-800 border border-sand-300 transition cursor-pointer">
+                Mostrar todos los años
+              </button>
+            </div>
           </div>
           <div id="yearFilterPills" class="flex flex-wrap gap-2 mt-4"></div>
         </section>
@@ -333,7 +312,7 @@
           </div>
         </section>
 
-        <!-- Subsección 1: Comunidades con Conflictos -->
+        <!-- Subsección 1: Comunidades con Conflictos + Estado del Conflicto -->
         <section id="sec-comunidades" class="bg-white rounded-2xl border border-[#DCE3E8] shadow-sm overflow-hidden print-break">
           <div class="bg-gradient-to-r from-petrol-900 to-petrol-700 px-5 sm:px-6 py-4 flex items-center justify-between gap-3 border-b-2 border-ochre-500">
             <div class="flex items-center gap-3">
@@ -345,12 +324,31 @@
             </span>
           </div>
           <div class="p-5 sm:p-6">
-            <div class="flex items-center justify-between mb-3">
-              <h3 class="text-sm font-bold text-petrol-800">Comunidades únicas presentes por año</h3>
-              <span class="text-[11px] font-semibold text-ochre-600 bg-sand-100 border border-sand-300 px-2.5 py-1 rounded-full">Conteo único por vigencia</span>
-            </div>
-            <div class="relative w-full h-[340px] sm:h-[380px] bg-sand-50 rounded-xl p-3 border border-[#E5E2DA]">
-              <canvas id="communitiesChart"></canvas>
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+              <!-- Gráfica de Barras: Comunidades únicas por año -->
+              <div class="lg:col-span-7 flex flex-col">
+                <div class="flex items-center justify-between gap-2 mb-3">
+                  <h3 class="text-sm font-bold text-petrol-800">Comunidades únicas presentes por año</h3>
+                  <span class="text-[11px] font-semibold text-ochre-600 bg-sand-100 border border-sand-300 px-2.5 py-1 rounded-full shrink-0">Conteo único por vigencia</span>
+                </div>
+                <div class="relative w-full h-[340px] sm:h-[380px] bg-sand-50 rounded-xl p-3 border border-[#E5E2DA] flex-1">
+                  <canvas id="communitiesChart"></canvas>
+                </div>
+              </div>
+
+              <!-- Gráfica de Torta: Estado del Conflicto -->
+              <div class="lg:col-span-5 flex flex-col">
+                <div class="flex items-center justify-between gap-2 mb-3">
+                  <h3 id="statusPieTitle" class="text-sm font-bold text-petrol-800">Estado del Conflicto</h3>
+                  <span id="statusPieTotalBadge" class="text-[11px] font-bold text-petrol-800 bg-petrol-50 border border-petrol-200 px-2.5 py-1 rounded-full shrink-0">0 registros</span>
+                </div>
+                <div class="relative w-full h-[340px] sm:h-[380px] bg-sand-50 rounded-xl p-4 border border-[#E5E2DA] flex-1 flex items-center justify-center">
+                  <canvas id="statusPieChart"></canvas>
+                  <div id="statusPieEmpty" class="hidden absolute inset-0 flex items-center justify-center text-xs text-slate-400 text-center px-4">
+                    No hay datos registrados para la vigencia seleccionada.
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </section>
@@ -359,32 +357,30 @@
         <section id="sec-conflictos" class="bg-white rounded-2xl border border-[#DCE3E8] shadow-sm overflow-hidden print-break">
           <div class="bg-gradient-to-r from-petrol-900 via-petrol-800 to-petrol-600 px-5 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b-4 border-ochre-500">
             <div class="flex items-center gap-3">
-              <span class="w-8 h-8 rounded-lg bg-ochre-500 text-white font-extrabold text-sm flex items-center justify-center shadow">2</span>
+              <span class="w-8 h-8 rounded-lg bg-ochre-500 text-white font-extrabold text-sm flex items-center justify-center shadow shrink-0">2</span>
               <div>
-                <h2 class="text-lg sm:text-xl font-bold text-white">Conflictos Asociados</h2>
-                <p class="text-xs text-petrol-100">Distribución de tipologías de conflictos por año expresada estrictamente en cantidades numéricas</p>
+                <div class="flex flex-wrap items-center gap-2.5">
+                  <h2 class="text-lg sm:text-xl font-bold text-white">Conflictos Asociados</h2>
+                  <span id="matrixTypologyBadge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-ochre-500/20 text-ochre-400 border border-ochre-400/40">
+                    0 Tipologías Diferentes
+                  </span>
+                </div>
+                <p class="text-xs text-petrol-100 mt-0.5">Distribución de tipologías de conflictos por año y pendientes en gestión</p>
               </div>
             </div>
-            <div class="bg-white/15 border border-white/20 rounded-xl px-3.5 py-1.5 text-right self-start sm:self-auto">
-              <span class="block text-[10px] uppercase tracking-wider text-ochre-400 font-bold">Total Eventos</span>
-              <span id="sec3TotalBadge" class="text-lg font-extrabold text-white">0</span>
+            <div class="flex items-center gap-2.5 self-start sm:self-auto">
+              <div class="bg-white/15 border border-white/20 rounded-xl px-3.5 py-1.5 text-right">
+                <span class="block text-[10px] uppercase tracking-wider text-ochre-400 font-bold">Total Eventos</span>
+                <span id="sec3TotalBadge" class="text-lg font-extrabold text-white">0</span>
+              </div>
+              <div class="bg-[#BE123C]/25 border border-rose-300/40 rounded-xl px-3.5 py-1.5 text-right">
+                <span class="block text-[10px] uppercase tracking-wider text-rose-100 font-bold">Total Pendientes</span>
+                <span id="sec3PendingBadge" class="text-lg font-extrabold text-white">0</span>
+              </div>
             </div>
           </div>
 
           <div class="p-5 sm:p-6">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
-              <div>
-                <div class="flex flex-wrap items-center gap-2.5">
-                  <h3 class="text-sm font-bold text-petrol-800">Matriz Detallada: Tipología de Conflicto por Año</h3>
-                  <span id="matrixTypologyBadge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-forest-50 text-forest-700 border border-forest-600/25">
-                    0 Tipologías Diferentes
-                  </span>
-                </div>
-                <p class="text-xs text-slate-500 mt-0.5">Conteo exacto de registros por cada tipología y vigencia. Sin porcentajes.</p>
-              </div>
-              <span class="text-[11px] font-medium text-slate-500">Intensidad de color indica mayor concentración numérica</span>
-            </div>
-
             <div class="overflow-x-auto scroll-ochre rounded-xl border border-[#DCE3E8]">
               <table class="min-w-full divide-y divide-slate-200 text-sm">
                 <thead id="conflictsMatrixHead" class="bg-petrol-800 text-white"></thead>
@@ -416,9 +412,6 @@
     <!-- Sub-barra ejecutiva territorial + Limpiar filtros -->
     <div class="bg-sand-50 border-b border-[#DCE3E8] px-4 py-2 flex flex-wrap items-center justify-between gap-2.5 shrink-0">
       <div class="flex items-center gap-2.5 flex-wrap">
-        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-sand-100 text-ochre-600 border border-sand-300">
-          La Guajira · Mapa
-        </span>
         <div class="flex items-center gap-2 sm:gap-2.5 flex-wrap bg-white border border-[#E2DDD3] rounded-2xl px-3 py-1 text-xs">
           <div class="flex items-center gap-1.5">
             <span class="text-slate-500 font-medium">Ubicadas:</span>
@@ -475,7 +468,7 @@
           </svg>
           <span class="text-xs sm:text-sm font-bold text-petrol-800 whitespace-nowrap">Empresas:</span>
           <span id="badge-empresas" class="inline-flex items-center justify-center min-w-[24px] h-5 px-1.5 rounded-full text-[11px] font-bold bg-petrol-600 text-white">0</span>
-          <button id="clear-empresas" type="button" onclick="clearMapDimension('empresas')" class="hidden text-[11px] font-semibold text-ochre-600 hover:underline ml-1 cursor-pointer">Todos</button>
+          <button id="clear-empresas" type="button" onclick="clearMapDimension('empresas')" class="hidden text-[11px] font-semibold text-ochre-600 hover:underline ml-1 cursor-pointer">Todas</button>
         </div>
         <div id="bar-empresas" class="flex items-center gap-2 overflow-x-auto scroll-ochre pb-1 pt-0.5 flex-1"></div>
       </div>
@@ -561,19 +554,10 @@
       </aside>
     </div>
 
-    <!-- Barra Inferior Doble: Tipología y Estado del Conflicto -->
-    <div aria-label="Filtros de Tipología y Estado del Conflicto" class="bg-[#F3F0EA] border-t border-[#DCD6CA] px-4 py-2 z-20 flex flex-col gap-2 shrink-0">
+    <!-- Barra Inferior Doble: Estado y Tipología del Conflicto -->
+    <div aria-label="Filtros de Estado y Tipología del Conflicto" class="bg-[#F3F0EA] border-t border-[#DCD6CA] px-4 py-2 z-20 flex flex-col gap-2 shrink-0">
+      <!-- Fila 1: Estado del Conflicto -->
       <div class="flex items-center gap-3">
-        <div class="flex items-center gap-2 shrink-0 pr-2 border-r border-[#D5CEC1] sm:min-w-[215px]">
-          <svg class="w-4 h-4 text-ochre-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>
-          <span class="text-xs sm:text-sm font-bold text-petrol-800 whitespace-nowrap">Tipología del Conflicto:</span>
-          <span id="badge-tipologias" class="inline-flex items-center justify-center min-w-[24px] h-5 px-1.5 rounded-full text-[11px] font-bold bg-petrol-600 text-white">0</span>
-          <button id="clear-tipologias" type="button" onclick="clearMapDimension('tipologias')" class="hidden text-[11px] font-semibold text-ochre-600 hover:underline ml-1 cursor-pointer">Todas</button>
-        </div>
-        <div id="bar-tipologias" class="flex items-center gap-2 overflow-x-auto scroll-ochre pb-1 pt-0.5 flex-1"></div>
-      </div>
-
-      <div class="flex items-center gap-3 pt-2 border-t border-[#E2DCD0]">
         <div class="flex items-center gap-2 shrink-0 pr-2 border-r border-[#D5CEC1] sm:min-w-[215px]">
           <svg class="w-4 h-4 text-petrol-700 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
           <span class="text-xs sm:text-sm font-bold text-petrol-800 whitespace-nowrap">Estado del Conflicto:</span>
@@ -581,6 +565,17 @@
           <button id="clear-estados" type="button" onclick="clearMapDimension('estados')" class="hidden text-[11px] font-semibold text-ochre-600 hover:underline ml-1 cursor-pointer">Todos</button>
         </div>
         <div id="bar-estados" class="flex items-center gap-2 overflow-x-auto scroll-ochre pb-1 pt-0.5 flex-1"></div>
+      </div>
+
+      <!-- Fila 2: Tipología del Conflicto -->
+      <div class="flex items-center gap-3 pt-2 border-t border-[#E2DCD0]">
+        <div class="flex items-center gap-2 shrink-0 pr-2 border-r border-[#D5CEC1] sm:min-w-[215px]">
+          <svg class="w-4 h-4 text-ochre-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>
+          <span class="text-xs sm:text-sm font-bold text-petrol-800 whitespace-nowrap">Tipología del Conflicto:</span>
+          <span id="badge-tipologias" class="inline-flex items-center justify-center min-w-[24px] h-5 px-1.5 rounded-full text-[11px] font-bold bg-petrol-600 text-white">0</span>
+          <button id="clear-tipologias" type="button" onclick="clearMapDimension('tipologias')" class="hidden text-[11px] font-semibold text-ochre-600 hover:underline ml-1 cursor-pointer">Todas</button>
+        </div>
+        <div id="bar-tipologias" class="flex items-center gap-2 overflow-x-auto scroll-ochre pb-1 pt-0.5 flex-1"></div>
       </div>
     </div>
   </div>
@@ -953,8 +948,9 @@
       // Sección 1: Conflictividades
       front: {
         allYears: [],
-        selectedYears: new Set(),
+        selectedYears: new Set(), // Vacío = Todos los años activos
         chart: null,
+        statusPieChart: null,
         modalItems: []
       },
 
@@ -1099,11 +1095,11 @@
       return rows;
     }
 
-    async function fetchWithTimeout(url, timeoutMs = 13000) {
+    async function fetchWithTimeout(url, timeoutMs = 15000) {
       const ctrl = new AbortController();
       const id = setTimeout(() => ctrl.abort(), timeoutMs);
       try {
-        const res = await fetch(url, { mode: 'cors', cache: 'no-store', signal: ctrl.signal });
+        const res = await fetch(url, { cache: 'no-store', signal: ctrl.signal });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         return res;
       } finally { clearTimeout(id); }
@@ -1163,6 +1159,27 @@
       return PALETTE.typologies[idx % PALETTE.typologies.length];
     }
 
+    /** Determina si el estado corresponde a "En gestión" (pendiente) */
+    function isPendingStatus(statusKey) {
+      return !!statusKey && (statusKey === 'EN GESTION' || statusKey.includes('EN GESTION'));
+    }
+
+    function isLightHexColor(hex) {
+      const c = String(hex || '').replace('#', '');
+      if (c.length !== 6) return false;
+      const r = parseInt(c.slice(0, 2), 16), g = parseInt(c.slice(2, 4), 16), b = parseInt(c.slice(4, 6), 16);
+      return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.62;
+    }
+
+    function formatPercentage(part, total) {
+      if (!total) return '0%';
+      const pct = (part / total) * 100;
+      return `${new Intl.NumberFormat('es-CO', {
+        minimumFractionDigits: pct % 1 === 0 ? 0 : 1,
+        maximumFractionDigits: 1
+      }).format(pct)}%`;
+    }
+
     // -------------------------------------------------------------------------
     // 3. NAVEGACIÓN ENTRE LAS 3 SECCIONES
     // -------------------------------------------------------------------------
@@ -1191,7 +1208,10 @@
         }, 60);
       } else {
         window.scrollTo({ top: 0, behavior: 'instant' });
-        if (view === 'conflictividades' && app.front.chart) app.front.chart.resize();
+        if (view === 'conflictividades') {
+          app.front.chart?.resize();
+          app.front.statusPieChart?.resize();
+        }
       }
     }
 
@@ -1251,13 +1271,23 @@
     function ingestWorkbook(workbook) {
       const wsConflict = pickConflictSheet(workbook);
       if (wsConflict) {
-        ingestConflictMatrix(XLSX.utils.sheet_to_json(wsConflict, { header: 1, defval: '', raw: true }));
+        try {
+          ingestConflictMatrix(XLSX.utils.sheet_to_json(wsConflict, { header: 1, defval: '', raw: true }));
+        } catch (err) {
+          console.error('Error procesando hoja de Conflictividades:', err);
+          showToast('Error al procesar los datos de Conflictividades.', 'error');
+        }
       }
       const wsConsulta = pickConsultaSheet(workbook);
-      if (wsConsulta) {
-        ingestConsultaPreviaMatrix(sheetToMatrixWithMerges(wsConsulta));
-      } else {
-        ingestConsultaPreviaMatrix(getCpDemoMatrix());
+      try {
+        if (wsConsulta) {
+          ingestConsultaPreviaMatrix(sheetToMatrixWithMerges(wsConsulta));
+        } else {
+          ingestConsultaPreviaMatrix(getCpDemoMatrix());
+        }
+      } catch (err) {
+        console.error('Error procesando hoja de Consulta Previa:', err);
+        showToast('Error al procesar los datos de Consulta Previa.', 'error');
       }
     }
 
@@ -1292,7 +1322,7 @@
         const empresaRaw = cleanText(row[5]);
         const anioValid = extractYear(row[6]);
         const tipologiaRaw = cleanText(row[7]);
-        const estadoRaw = cleanText(row[9]);
+        const estadoRaw = cleanText(row[8]); // Columna I: Estado del Conflicto
 
         if (!comunidadRaw && !proyectoFront && !proyectoMapaRaw && !empresaRaw && !anioValid && !tipologiaRaw && !estadoRaw) continue;
 
@@ -1312,6 +1342,7 @@
           comunidadRaw, comunidadRawKey: normalizeKey(comunidadRaw),
           proyectoFront, proyectoFrontKey: normalizeKey(proyectoFront),
           anioValid, tipologiaRaw, tipologiaRawKey: tipKey,
+          estadoRaw, estadoRawKey: normalizeKey(estadoRaw),
           comunidad: comunidadMapa, comunidadKey: normalizeKey(comunidadMapa),
           rawCoordB, rawCoordC, hasValidCoord: geo.valid, lat: geo.lat, lng: geo.lng, coordReason: geo.reason,
           proyecto: proyectoMapa, proyectoKey: normalizeKey(proyectoMapa),
@@ -1325,7 +1356,8 @@
       app.records = records;
       app.loaded = true;
       app.front.allYears = [...yearsValidSet].sort((a, b) => Number(a) - Number(b));
-      app.front.selectedYears = new Set(app.front.allYears);
+      // Vacío representa "Todos los años" para que al hacer clic en un año se filtre inmediatamente por ese año
+      app.front.selectedYears = new Set();
 
       const dims = { empresas: new Map(), proyectos: new Map(), comunidades: new Map(), tipologias: new Map(), estados: new Map(), anios: new Map() };
       for (const r of records) {
@@ -1366,8 +1398,6 @@
 
     async function loadLiveData(isManual = false) {
       hideAlertBanner();
-      const reloadIcon = document.getElementById('reload-icon');
-      reloadIcon?.classList.add('animate-spin');
 
       if (!isManual) {
         document.getElementById('loadingOverlay').classList.remove('hidden');
@@ -1378,40 +1408,54 @@
       if (app.activeView === 'mapa') document.getElementById('map-loading-overlay').classList.remove('hidden');
 
       const stepEl = document.getElementById('loadingStepText');
-      // Priorizar XLSX (directo y proxy) para leer simultáneamente ambas hojas del libro
+      // Priorizar XLSX (directo y rutas alternas) para leer simultáneamente ambas hojas del libro
       const attempts = [
         { name: 'Cargando fuente de datos principal', type: 'xlsx', url: CONFIG.xlsxUrl },
-        { name: 'Conectando por ruta segura', type: 'xlsx', url: `https://corsproxy.io/?${encodeURIComponent(CONFIG.xlsxUrl)}` },
+        { name: 'Conectando por ruta segura', type: 'xlsx', url: `https://api.allorigins.win/raw?url=${encodeURIComponent(CONFIG.xlsxUrl)}` },
+        { name: 'Conectando por ruta alternativa', type: 'xlsx', url: `https://corsproxy.io/?${encodeURIComponent(CONFIG.xlsxUrl)}` },
         { name: 'Cargando formato alternativo', type: 'csv', url: CONFIG.csvUrl },
-        { name: 'Conectando por ruta alternativa', type: 'csv', url: `https://api.allorigins.win/raw?url=${encodeURIComponent(CONFIG.csvUrl)}` }
+        { name: 'Conectando CSV alternativo', type: 'csv', url: `https://api.allorigins.win/raw?url=${encodeURIComponent(CONFIG.csvUrl)}` }
       ];
 
+      let downloaded = null;
       for (const att of attempts) {
         try {
           if (stepEl) stepEl.textContent = `${att.name}...`;
-          const res = await fetchWithTimeout(att.url, 13000);
+          const res = await fetchWithTimeout(att.url, 15000);
           if (att.type === 'xlsx') {
             const buf = await res.arrayBuffer();
             if (!buf || buf.byteLength < 100) throw new Error('XLSX vacío');
             const wb = XLSX.read(buf, { type: 'array', cellDates: false });
             if (!wb.SheetNames?.length) throw new Error('Sin hojas');
-            ingestWorkbook(wb);
+            downloaded = { type: 'xlsx', wb };
+            break;
           } else {
             const txt = await res.text();
-            if (!txt || txt.trim().length < 20 || txt.trim().startsWith('<!DOCTYPE')) throw new Error('CSV inválido');
-            ingestConflictMatrix(parseCSVToMatrix(txt));
-            // El enlace CSV solo expone la hoja 1; cargar respaldo demostrativo para hoja 2
-            if (!app.cp.loaded) ingestConsultaPreviaMatrix(getCpDemoMatrix());
+            if (!txt || txt.trim().length < 20 || txt.trim().startsWith('<!DOCTYPE') || txt.trim().startsWith('<html')) {
+              throw new Error('CSV inválido');
+            }
+            downloaded = { type: 'csv', txt };
+            break;
           }
-          reloadIcon?.classList.remove('animate-spin');
-          if (isManual) showToast(`Datos actualizados (${formatNumber(app.records.length)} conflictos · ${formatNumber(app.cp.consultations.length)} consultas previas).`, 'success');
-          return;
         } catch (err) {
-          console.warn(`Intento fallido [${att.name}]:`, err.message);
+          console.warn(`Intento de conexión fallido [${att.name}]:`, err.message);
         }
       }
 
-      reloadIcon?.classList.remove('animate-spin');
+      if (downloaded) {
+        if (downloaded.type === 'xlsx') {
+          ingestWorkbook(downloaded.wb);
+        } else {
+          ingestConflictMatrix(parseCSVToMatrix(downloaded.txt));
+          // El enlace CSV solo expone la hoja 1; cargar respaldo demostrativo para hoja 2
+          if (!app.cp.loaded) ingestConsultaPreviaMatrix(getCpDemoMatrix());
+        }
+        if (isManual) {
+          showToast(`Datos actualizados (${formatNumber(app.records.length)} conflictos · ${formatNumber(app.cp.consultations.length)} consultas previas).`, 'success');
+        }
+        return;
+      }
+
       document.getElementById('loadingOverlay').classList.add('hidden');
       document.getElementById('map-loading-overlay').classList.add('hidden');
       document.getElementById('cpLoadingState').classList.add('hidden');
@@ -1480,17 +1524,17 @@
 
     function loadDemoDataset() {
       const conflictDemo = [
-        ['Comunidad', 'Latitud', 'Longitud', 'Proyecto Front', 'Proyecto Mapa', 'Empresa', 'Año', 'Tipología', 'Obs', 'Estado'],
-        ['COMUNIDAD JEPÍRACHI', 12.2305, -72.0731, 'PARQUE EÓLICO JEPÍRACHI', 'PARQUE EÓLICO JEPÍRACHI', 'EPM', 2022, 'Territorial y linderos', '', 'En gestión'],
-        ['COMUNIDAD KASIWOLIN', 12.2152, -72.0940, 'PARQUE EÓLICO JEPÍRACHI', 'PARQUE EÓLICO JEPÍRACHI', 'EPM', 2023, 'Compensación y beneficios', '', 'Resuelto'],
-        ['COMUNIDAD MEDIA LUNA', 12.2175, -71.9301, 'PARQUE EÓLICO ALPHA', 'PARQUE EÓLICO ALPHA', 'EDPR', 2023, 'Representatividad y autoridades', '', 'Activo'],
-        ['COMUNIDAD ISHANAA', 11.8842, -72.2480, 'PARQUE EÓLICO BETA', 'PARQUE EÓLICO BETA', 'EDPR', 2024, 'Consulta previa y acuerdos', '', 'En gestión'],
-        ['COMUNIDAD WARRAPAO', 11.7911, -72.3125, 'GUAJIRA I - WESP01', 'GUAJIRA I - WESP01', 'ISAGEN', 2022, 'Compensación y beneficios', '', 'Resuelto'],
-        ['COMUNIDAD JAMUCHENCHON', 11.7320, -72.3712, 'GUAJIRA I - WESP01', 'GUAJIRA I - WESP01', 'ISAGEN', 2023, 'Ambiental y uso del suelo', '', 'En seguimiento'],
-        ['COMUNIDAD CUESTECITAS', 11.1795, -72.6078, 'COLECTORA 1 - CUESTECITAS', 'LINEAS DE TRANSMISIÓN COLECTORA 1 - CUESTECITAS', 'GEB', 2023, 'Servidumbres y paso de línea', '', 'Activo'],
-        ['COMUNIDAD PALOMINO WAYUU', 11.5522, -72.7420, "PARQUE EÓLICO JEMEIWAA KA'I", "PARQUE EÓLICO JEMEIWAA KA'I", 'AES', 2024, 'Territorial y linderos', '', 'En gestión'],
-        ['COMUNIDAD PARASHÍ', 11.9810, -72.1820, 'PARQUE EÓLICO ALPHA', 'PARQUE EÓLICO ALPHA', 'EDPR', 2024, 'Consulta previa y acuerdos', '', 'Activo'],
-        ['COMUNIDAD SIN COORDENADA DEMO', '', '', 'PARQUE EÓLICO BETA', 'PARQUE EÓLICO BETA', 'CELSIA', 2024, 'Ambiental y uso del suelo', '', 'Pendiente']
+        ['Comunidad', 'Latitud', 'Longitud', 'Proyecto Front', 'Proyecto Mapa', 'Empresa', 'Año', 'Tipología', 'Estado del Conflicto'],
+        ['COMUNIDAD JEPÍRACHI', 12.2305, -72.0731, 'PARQUE EÓLICO JEPÍRACHI', 'PARQUE EÓLICO JEPÍRACHI', 'EPM', 2022, 'Territorial y linderos', 'En gestión'],
+        ['COMUNIDAD KASIWOLIN', 12.2152, -72.0940, 'PARQUE EÓLICO JEPÍRACHI', 'PARQUE EÓLICO JEPÍRACHI', 'EPM', 2023, 'Compensación y beneficios', 'Superado'],
+        ['COMUNIDAD MEDIA LUNA', 12.2175, -71.9301, 'PARQUE EÓLICO ALPHA', 'PARQUE EÓLICO ALPHA', 'EDPR', 2023, 'Representatividad y autoridades', 'En gestión'],
+        ['COMUNIDAD ISHANAA', 11.8842, -72.2480, 'PARQUE EÓLICO BETA', 'PARQUE EÓLICO BETA', 'EDPR', 2024, 'Consulta previa y acuerdos', 'En gestión'],
+        ['COMUNIDAD WARRAPAO', 11.7911, -72.3125, 'GUAJIRA I - WESP01', 'GUAJIRA I - WESP01', 'ISAGEN', 2022, 'Compensación y beneficios', 'Superado'],
+        ['COMUNIDAD JAMUCHENCHON', 11.7320, -72.3712, 'GUAJIRA I - WESP01', 'GUAJIRA I - WESP01', 'ISAGEN', 2023, 'Ambiental y uso del suelo', 'En gestión'],
+        ['COMUNIDAD CUESTECITAS', 11.1795, -72.6078, 'COLECTORA 1 - CUESTECITAS', 'LINEAS DE TRANSMISIÓN COLECTORA 1 - CUESTECITAS', 'GEB', 2023, 'Servidumbres y paso de línea', 'En gestión'],
+        ['COMUNIDAD PALOMINO WAYUU', 11.5522, -72.7420, "PARQUE EÓLICO JEMEIWAA KA'I", "PARQUE EÓLICO JEMEIWAA KA'I", 'AES', 2024, 'Territorial y linderos', 'En gestión'],
+        ['COMUNIDAD PARASHÍ', 11.9810, -72.1820, 'PARQUE EÓLICO ALPHA', 'PARQUE EÓLICO ALPHA', 'EDPR', 2024, 'Consulta previa y acuerdos', 'Superado'],
+        ['COMUNIDAD SIN COORDENADA DEMO', '', '', 'PARQUE EÓLICO BETA', 'PARQUE EÓLICO BETA', 'CELSIA', 2024, 'Ambiental y uso del suelo', 'En gestión']
       ];
       ingestConflictMatrix(conflictDemo);
       ingestConsultaPreviaMatrix(getCpDemoMatrix());
@@ -1510,23 +1554,56 @@
     // -------------------------------------------------------------------------
     function renderFrontFilters() {
       const container = document.getElementById('yearFilterPills');
+      const badgeEl = document.getElementById('activeYearFilterBadge');
       container.innerHTML = '';
+
       if (!app.front.allYears.length) {
         container.innerHTML = '<span class="text-xs text-slate-400">No se detectaron años válidos en los datos.</span>';
+        if (badgeEl) badgeEl.textContent = 'Sin vigencias disponibles';
         return;
       }
+
+      const isAllMode = app.front.selectedYears.size === 0;
+      if (badgeEl) {
+        if (isAllMode) {
+          badgeEl.textContent = 'Mostrando: Todos los años';
+        } else {
+          const ordered = app.front.allYears.filter((y) => app.front.selectedYears.has(y));
+          badgeEl.textContent = ordered.length === 1 ? `Año activo: ${ordered[0]}` : `Años activos: ${ordered.join(', ')}`;
+        }
+      }
+
+      // Botón "Todos"
+      const allBtn = document.createElement('button');
+      allBtn.type = 'button'; allBtn.textContent = 'Todos';
+      allBtn.className = isAllMode
+        ? 'filter-pill px-3.5 py-1.5 rounded-full text-xs font-bold bg-petrol-700 text-white shadow-sm border border-petrol-700 cursor-pointer'
+        : 'filter-pill px-3.5 py-1.5 rounded-full text-xs font-semibold bg-sand-100 text-petrol-800 border border-sand-300 hover:border-petrol-600 cursor-pointer';
+      allBtn.onclick = () => {
+        if (!app.front.selectedYears.size) return;
+        app.front.selectedYears.clear();
+        renderFrontFilters();
+        renderFrontDashboard();
+      };
+      container.appendChild(allBtn);
+
+      // Botones por año (filtran de inmediato al seleccionarse)
       app.front.allYears.forEach((year) => {
         const active = app.front.selectedYears.has(year);
         const btn = document.createElement('button');
-        btn.type = 'button'; btn.textContent = year;
+        btn.type = 'button'; btn.textContent = active ? `✓ ${year}` : year;
         btn.className = active
-          ? 'filter-pill px-3.5 py-1.5 rounded-full text-xs font-bold bg-petrol-700 text-white shadow-sm border border-petrol-700 cursor-pointer'
-          : 'filter-pill px-3.5 py-1.5 rounded-full text-xs font-semibold bg-sand-50 text-petrol-800 border border-[#D4DDE4] hover:border-petrol-600 cursor-pointer';
+          ? 'filter-pill px-3.5 py-1.5 rounded-full text-xs font-bold bg-ochre-500 text-white shadow-sm border border-ochre-600 cursor-pointer'
+          : 'filter-pill px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white text-petrol-800 border border-[#D4DDE4] hover:border-petrol-600 hover:bg-petrol-50 cursor-pointer';
         btn.onclick = () => {
           if (app.front.selectedYears.has(year)) {
-            if (app.front.selectedYears.size > 1) app.front.selectedYears.delete(year);
-            else { showToast('Debe mantener al menos un año seleccionado.', 'info'); return; }
-          } else app.front.selectedYears.add(year);
+            app.front.selectedYears.delete(year);
+          } else {
+            app.front.selectedYears.add(year);
+            if (app.front.selectedYears.size === app.front.allYears.length && app.front.allYears.length > 1) {
+              app.front.selectedYears.clear();
+            }
+          }
           renderFrontFilters();
           renderFrontDashboard();
         };
@@ -1535,11 +1612,15 @@
     }
 
     function renderFrontDashboard() {
-      const activeYears = app.front.allYears.filter((y) => app.front.selectedYears.has(y));
+      const isAllMode = app.front.selectedYears.size === 0;
+      const activeYears = isAllMode
+        ? [...app.front.allYears]
+        : app.front.allYears.filter((y) => app.front.selectedYears.has(y));
       const yearsSet = new Set(activeYears);
-      const projects = new Map(), communities = new Map(), conflicts = new Map();
+
+      const projects = new Map(), communities = new Map(), conflicts = new Map(), statusMap = new Map();
       const commByYear = new Map(activeYears.map((y) => [y, new Map()]));
-      let totalConflicts = 0;
+      let totalConflicts = 0, totalPending = 0, totalStatusRecords = 0;
 
       for (const r of app.records) {
         if (!r.anioValid || !yearsSet.has(r.anioValid)) continue;
@@ -1550,14 +1631,29 @@
           if (ym && !ym.has(r.comunidadRawKey)) ym.set(r.comunidadRawKey, r.comunidadRaw);
         }
         if (r.tipologiaRawKey) {
+          const isPend = isPendingStatus(r.estadoRawKey);
           totalConflicts++;
+          if (isPend) totalPending++;
           let entry = conflicts.get(r.tipologiaRawKey);
           if (!entry) {
-            entry = { key: r.tipologiaRawKey, label: r.tipologiaRaw, total: 0, byYear: new Map() };
+            entry = { key: r.tipologiaRawKey, label: r.tipologiaRaw, total: 0, pendingTotal: 0, byYear: new Map(), pendingByYear: new Map() };
             conflicts.set(r.tipologiaRawKey, entry);
           }
           entry.total++;
           entry.byYear.set(r.anioValid, (entry.byYear.get(r.anioValid) || 0) + 1);
+          if (isPend) {
+            entry.pendingTotal++;
+            entry.pendingByYear.set(r.anioValid, (entry.pendingByYear.get(r.anioValid) || 0) + 1);
+          }
+        }
+        if (r.estadoRawKey) {
+          totalStatusRecords++;
+          let st = statusMap.get(r.estadoRawKey);
+          if (!st) {
+            st = { key: r.estadoRawKey, label: r.estadoRaw, total: 0 };
+            statusMap.set(r.estadoRawKey, st);
+          }
+          st.total++;
         }
       }
 
@@ -1574,7 +1670,7 @@
         document.getElementById('kpiYearSub').textContent = 'Sin vigencias seleccionadas';
       }
 
-      // Gráfico de Comunidades por Año
+      // 1A. Gráfica de Barras: Comunidades únicas por año (solo barras, sin línea de tendencia)
       const counts = activeYears.map((y) => commByYear.get(y).size);
       if (app.front.chart) app.front.chart.destroy();
       const ctx = document.getElementById('communitiesChart').getContext('2d');
@@ -1582,40 +1678,44 @@
         type: 'bar',
         data: {
           labels: activeYears,
-          datasets: [
-            {
-              type: 'bar', label: 'Comunidades Únicas', data: counts,
-              backgroundColor: PALETTE.ochre, hoverBackgroundColor: PALETTE.ochreDark,
-              borderRadius: 8, borderSkipped: false, maxBarThickness: 62, order: 2
-            },
-            {
-              type: 'line', label: 'Tendencia', data: counts,
-              borderColor: PALETTE.petrol, backgroundColor: PALETTE.petrol,
-              borderWidth: 2.5, tension: 0.25, pointRadius: 4,
-              pointBackgroundColor: '#FFFFFF', pointBorderColor: PALETTE.petrol, pointBorderWidth: 2.5,
-              order: 1, datalabels: { display: false }
-            }
-          ]
+          datasets: [{
+            label: 'Comunidades únicas',
+            data: counts,
+            backgroundColor: PALETTE.ochre,
+            hoverBackgroundColor: PALETTE.petrol,
+            borderColor: PALETTE.ochreDark,
+            hoverBorderColor: PALETTE.petrolDark,
+            borderWidth: 1.5,
+            borderRadius: 8,
+            maxBarThickness: 58
+          }]
         },
         options: {
           responsive: true, maintainAspectRatio: false,
-          layout: { padding: { top: 26, right: 16, left: 8, bottom: 4 } },
+          layout: { padding: { top: 26, right: 12, left: 4, bottom: 4 } },
           onHover: (ev, els) => { if (ev?.native?.target) ev.native.target.style.cursor = els.length ? 'pointer' : 'default'; },
           onClick: (_ev, els) => {
             if (!els?.length) return;
             const year = activeYears[els[0].index];
             if (!year) return;
             const items = [...commByYear.get(year).values()].sort((a, b) => a.localeCompare(b, 'es'));
-            openDetailModal(`Comunidades con Conflictos (${year})`, `Comunidades registradas en ${year}`, items);
+            openDetailModal(
+              `Comunidades con Conflictos · Vigencia ${year}`,
+              `${formatNumber(items.length)} ${items.length === 1 ? 'comunidad única' : 'comunidades únicas'} en ${year}`,
+              items
+            );
           },
           plugins: {
             legend: { display: false },
             tooltip: {
               backgroundColor: PALETTE.petrolDark, padding: 10,
-              titleFont: { family: 'Inter', size: 13, weight: 'bold' },
+              titleFont: { family: 'Inter', size: 12, weight: 'bold' },
               bodyFont: { family: 'Inter', size: 12 },
-              filter: (item) => item.datasetIndex === 0,
-              callbacks: { label: (c) => ` Comunidades únicas: ${formatNumber(c.parsed.y)}` }
+              callbacks: {
+                title: (items) => `Año ${items[0]?.label || ''}`,
+                label: (c) => ` Comunidades únicas: ${formatNumber(c.parsed.y)}`,
+                afterLabel: () => ' (Haga clic en la barra para ver el listado)'
+              }
             },
             datalabels: {
               anchor: 'end', align: 'top', offset: 4,
@@ -1625,14 +1725,72 @@
           },
           scales: {
             x: { grid: { display: false }, ticks: { color: '#334155', font: { family: 'Inter', weight: '700', size: 12 } } },
-            y: { beginAtZero: true, suggestedMax: Math.ceil(Math.max(...counts, 5) * 1.2), grid: { color: '#E2E8F0', borderDash: [4, 4] }, ticks: { precision: 0, color: '#64748B', font: { family: 'Inter', size: 11 } } }
+            y: { beginAtZero: true, suggestedMax: Math.ceil(Math.max(...counts, 5) * 1.18), grid: { color: '#E2E8F0', drawBorder: false }, ticks: { precision: 0, color: '#64748B', font: { family: 'Inter', size: 11 }, callback: (v) => formatNumber(v) } }
           }
         }
       });
 
-      // Matriz de Tipologías x Año
+      // 1B. Gráfica de Torta: Estado del Conflicto (número y % dentro de cada porción + tooltip)
+      const statusItems = [...statusMap.values()].sort((a, b) => b.total - a.total);
+      document.getElementById('statusPieTotalBadge').textContent =
+        `${formatNumber(totalStatusRecords)} ${totalStatusRecords === 1 ? 'registro' : 'registros'}`;
+
+      if (app.front.statusPieChart) {
+        app.front.statusPieChart.destroy();
+        app.front.statusPieChart = null;
+      }
+
+      const emptyPie = document.getElementById('statusPieEmpty');
+      if (!statusItems.length || !totalStatusRecords) {
+        emptyPie.classList.remove('hidden');
+      } else {
+        emptyPie.classList.add('hidden');
+        const pieLabels = statusItems.map((s) => s.label);
+        const pieVals = statusItems.map((s) => s.total);
+        const pieColors = statusItems.map((s, idx) => getEstadoColor(s.label, idx));
+        const pieCtx = document.getElementById('statusPieChart').getContext('2d');
+
+        app.front.statusPieChart = new Chart(pieCtx, {
+          type: 'pie',
+          data: {
+            labels: pieLabels,
+            datasets: [{
+              data: pieVals,
+              backgroundColor: pieColors,
+              borderColor: '#FFFFFF',
+              borderWidth: 2,
+              hoverOffset: 8
+            }]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            layout: { padding: 10 },
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                backgroundColor: PALETTE.petrolDark, padding: 10,
+                titleFont: { family: 'Inter', size: 12, weight: 'bold' },
+                bodyFont: { family: 'Inter', size: 12 },
+                callbacks: {
+                  label: (c) => ` ${c.label}: ${formatNumber(c.parsed || 0)} (${formatPercentage(c.parsed || 0, totalStatusRecords)})`
+                }
+              },
+              datalabels: {
+                display: (ctxD) => ((ctxD.dataset.data[ctxD.dataIndex] || 0) / totalStatusRecords) * 100 >= 4,
+                color: (ctxD) => isLightHexColor(pieColors[ctxD.dataIndex]) ? PALETTE.petrolDark : '#FFFFFF',
+                font: { family: 'Inter', weight: '800', size: 12 },
+                textAlign: 'center',
+                formatter: (val) => `${formatNumber(val)}\n${formatPercentage(val, totalStatusRecords)}`
+              }
+            }
+          }
+        });
+      }
+
+      // 2. Matriz de Tipologías x Año + Pendientes ("En gestión")
       const typList = [...conflicts.values()].sort((a, b) => b.total - a.total);
       document.getElementById('sec3TotalBadge').textContent = formatNumber(totalConflicts);
+      document.getElementById('sec3PendingBadge').textContent = formatNumber(totalPending);
       document.getElementById('matrixTypologyBadge').textContent =
         `${formatNumber(typList.length)} ${typList.length === 1 ? 'Tipología Diferente' : 'Tipologías Diferentes'}`;
 
@@ -1646,6 +1804,12 @@
       let maxCell = 1;
       typList.forEach((t) => activeYears.forEach((y) => { maxCell = Math.max(maxCell, t.byYear.get(y) || 0); }));
 
+      const pendChip = (val, solid = false) => val > 0
+        ? `<span class="mt-1 inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap ${
+            solid ? 'bg-[#9F1239] text-white' : 'bg-rose-50 text-[#9F1239] border border-rose-200'
+          }" title="${formatNumber(val)} en gestión">${formatNumber(val)} pend.</span>`
+        : '';
+
       const tbody = document.getElementById('conflictsMatrixBody');
       if (!typList.length) {
         tbody.innerHTML = `<tr><td colspan="${activeYears.length + 2}" class="px-4 py-6 text-center text-xs text-slate-500">No hay registros de tipologías de conflicto para los filtros seleccionados.</td></tr>`;
@@ -1654,34 +1818,59 @@
           const color = app.typologyColorMap.get(t.key) || PALETTE.petrol;
           const cells = activeYears.map((y) => {
             const v = t.byYear.get(y) || 0;
-            if (!v) return '<td class="px-3 py-2.5 text-center text-xs text-slate-300 font-medium">0</td>';
+            if (!v) return '<td class="px-3 py-2.5 text-center text-xs text-slate-300 font-medium align-middle">0</td>';
+            const pv = t.pendingByYear.get(y) || 0;
             const alpha = Math.max(0.10, Math.min(0.42, (v / maxCell) * 0.42)).toFixed(2);
-            return `<td class="px-3 py-2.5 text-center text-xs font-bold text-petrol-900" style="background-color:rgba(168,121,50,${alpha});">${formatNumber(v)}</td>`;
+            return `
+              <td class="px-3 py-2.5 text-center align-middle" style="background-color:rgba(168,121,50,${alpha});">
+                <div class="flex flex-col items-center justify-center leading-tight">
+                  <span class="text-xs font-extrabold text-petrol-900">${formatNumber(v)}</span>
+                  ${pendChip(pv)}
+                </div>
+              </td>`;
           }).join('');
+
           return `
             <tr class="hover:bg-sand-50 transition">
-              <td class="px-4 py-2.5 text-xs font-semibold text-slate-800 sticky left-0 bg-white border-r border-slate-100">
+              <td class="px-4 py-2.5 text-xs font-semibold text-slate-800 sticky left-0 bg-white border-r border-slate-100 align-middle">
                 <div class="flex items-center gap-2">
                   <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color:${color}"></span>
                   <span>${escapeHtml(t.label)}</span>
                 </div>
               </td>
               ${cells}
-              <td class="px-4 py-2.5 text-right text-xs font-extrabold text-petrol-800 bg-petrol-50/70">${formatNumber(t.total)}</td>
+              <td class="px-4 py-2.5 text-right bg-petrol-50/70 align-middle">
+                <div class="flex flex-col items-end justify-center leading-tight">
+                  <span class="text-xs font-extrabold text-petrol-800">${formatNumber(t.total)}</span>
+                  ${pendChip(t.pendingTotal)}
+                </div>
+              </td>
             </tr>`;
         }).join('');
       }
 
       const footTotals = activeYears.map((y) => {
         const sum = typList.reduce((acc, t) => acc + (t.byYear.get(y) || 0), 0);
-        return `<td class="px-3 py-3 text-center text-xs font-extrabold">${formatNumber(sum)}</td>`;
+        const pSum = typList.reduce((acc, t) => acc + (t.pendingByYear.get(y) || 0), 0);
+        return `
+          <td class="px-3 py-3 text-center align-middle">
+            <div class="flex flex-col items-center justify-center leading-tight">
+              <span class="text-xs font-extrabold">${formatNumber(sum)}</span>
+              ${pendChip(pSum)}
+            </div>
+          </td>`;
       }).join('');
 
       document.getElementById('conflictsMatrixFoot').innerHTML = `
         <tr>
-          <td class="px-4 py-3 text-xs uppercase tracking-wider sticky left-0 bg-sand-100 border-r border-ochre-500/30">Total Conflictos por Año</td>
+          <td class="px-4 py-3 text-xs uppercase tracking-wider sticky left-0 bg-sand-100 border-r border-ochre-500/30 align-middle">Total Conflictos por Año</td>
           ${footTotals}
-          <td class="px-4 py-3 text-right text-sm font-extrabold bg-ochre-500 text-white">${formatNumber(totalConflicts)}</td>
+          <td class="px-4 py-3 text-right bg-ochre-500 text-white align-middle">
+            <div class="flex flex-col items-end justify-center leading-tight">
+              <span class="text-sm font-extrabold">${formatNumber(totalConflicts)}</span>
+              ${pendChip(totalPending, true)}
+            </div>
+          </td>
         </tr>`;
     }
 
@@ -1766,7 +1955,12 @@
       const container = document.getElementById(barId);
       const counts = computeMapCounts(dim, keyField);
       const selected = app.mapa.filters[dim];
-      const items = app.mapa.universes[dim];
+      // Desplaza automáticamente hacia el título primero seleccionadas y luego disponibles (> 0)
+      const items = [...app.mapa.universes[dim]].sort((a, b) => {
+        const pa = selected.has(a.key) ? 2 : (counts.get(a.key) || 0) > 0 ? 1 : 0;
+        const pb = selected.has(b.key) ? 2 : (counts.get(b.key) || 0) > 0 ? 1 : 0;
+        return pa !== pb ? pb - pa : a.label.localeCompare(b.label, 'es', { sensitivity: 'base' });
+      });
       const avail = items.filter((it) => (counts.get(it.key) || 0) > 0).length;
 
       document.getElementById(badgeId).textContent = selected.size ? `${selected.size}/${avail}` : avail;
@@ -1796,6 +1990,8 @@
             <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full leading-none ${bCls}">${cnt}</span>
           </button>`;
       }).join('');
+
+      container.scrollLeft = 0;
     }
 
     function renderMapSidebars() {
@@ -2514,10 +2710,10 @@
     // 8. INICIALIZACIÓN Y REGISTRO DE EVENTOS
     // -------------------------------------------------------------------------
     document.addEventListener('DOMContentLoaded', () => {
-      // Carga local y filtro Conflictividades
+      // Carga local y filtro Conflictividades (volver a "Todos")
       document.getElementById('localFileInput').addEventListener('change', handleLocalFileUpload);
       document.getElementById('btnResetFilters').addEventListener('click', () => {
-        app.front.selectedYears = new Set(app.front.allYears);
+        app.front.selectedYears = new Set();
         renderFrontFilters();
         renderFrontDashboard();
       });
